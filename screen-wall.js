@@ -13,9 +13,15 @@ let photoKey = '';
 let requestedPhotoKey = '';
 const visibleLetters = new Map();
 
-function image(url, alt, fallback) {
+const imageLoads = new WeakMap();
+
+function image(url, alt, fallback, loadImage) {
   const node = element('img');
-  node.src = url;
+  if (loadImage) {
+    imageLoads.set(node, loadImage().then(source => { node.src = source; }, () => {}));
+  } else {
+    node.src = url;
+  }
   node.alt = alt;
   if (fallback) node.addEventListener('error', () => { node.src = fallback; }, { once: true });
   return node;
@@ -24,7 +30,7 @@ function image(url, alt, fallback) {
 function galleryCard(item) {
   const card = element('figure', 'picture');
   card.dataset.id = item.id;
-  card.append(image(item.image, item.nickname + '의 사진', item.fallbackImage), element('figcaption', '', item.nickname));
+  card.append(image(item.image, item.nickname + '의 사진', item.fallbackImage, item.loadImage), element('figcaption', '', item.nickname));
   return card;
 }
 
@@ -34,7 +40,7 @@ function letterCard(item) {
   const message = Array.from(item.message);
   const excerpt = message.length > length ? message.slice(0, length).join('').trimEnd() + '…' : item.message;
   card.append(element('blockquote', '', excerpt));
-  if (item.image) card.append(image(item.image, '편지에 첨부된 사진', item.fallbackImage));
+  if (item.image) card.append(image(item.image, '편지에 첨부된 사진', item.fallbackImage, item.loadImage));
   card.append(element('cite', '', '— ' + item.nickname));
   return card;
 }
@@ -102,7 +108,10 @@ export async function renderGallery(wall, { advance = false, reset = false } = {
   } else {
     incoming.append(...galleryArt.map(card => card.cloneNode(true)));
   }
-  await Promise.allSettled([...incoming.querySelectorAll('img')].map(img => img.decode()));
+  await Promise.allSettled([...incoming.querySelectorAll('img')].map(async img => {
+    await imageLoads.get(img);
+    await img.decode();
+  }));
   if (version !== galleryVersion) return;
   photoKey = key;
   const previous = gallery.lastElementChild;

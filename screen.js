@@ -2,6 +2,7 @@ import { select, request, seoulTime } from './common.js';
 import { ScreenAudio } from './screen-audio.js';
 import { renderGallery, renderLetters } from './screen-wall.js';
 
+const approvedFeed = select('meta[name=approved-feed]')?.content;
 const staticScreen = Boolean(select('meta[name=static-screen]'));
 const audio = new ScreenAudio(message => { select('#sound-status').textContent = message; });
 const mutedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,17 +18,58 @@ let announcing;
 const announced = new Set(JSON.parse(sessionStorage.getItem('yui-announced') || '[]'));
 const demo = new URLSearchParams(location.search).get('demo') === '1';
 
+function updateWall(items, now) {
+  const before = wall.filter(item => item.kind === 'photo').map(item => item.id).join('/');
+  wall = items;
+  const after = wall.filter(item => item.kind === 'photo').map(item => item.id).join('/');
+  void renderGallery(wall, { reset: before !== after });
+  renderLetters(wall, now);
+}
+
+let initialLetterIds;
+const initialWallTime = Date.now();
+async function refreshApproved() {
+  try {
+    const result = await request(approvedFeed + '?action=approved', { signal: AbortSignal.timeout(10000) });
+    if (!result.ok || !Array.isArray(result.approved)) throw new Error('Invalid approved feed');
+    initialLetterIds ??= new Set(result.approved.filter(item => item.kind === 'letter').slice(0, 3).map(item => item.id));
+    const items = result.approved.map(item => ({
+      ...item,
+      published: initialLetterIds.has(item.id) ? Math.max(item.published, initialWallTime) : item.published,
+      ...(item.image === 'drive' ? { loadImage: () => loadApprovedPhoto(item.id) } : {})
+    }));
+    updateWall(items, Date.now());
+    select('#sound-status').textContent = '';
+  } catch {
+    select('#sound-status').textContent = '승인 목록을 불러오는 중이에요.';
+  } finally {
+    setTimeout(refreshApproved, 10000);
+  }
+}
+
+const approvedImages = new Map();
+function loadApprovedPhoto(id) {
+  if (!approvedImages.has(id)) {
+    const pending = request(approvedFeed + '?action=image&id=' + encodeURIComponent(id), { signal: AbortSignal.timeout(12000) })
+      .then(result => {
+        if (!result.ok || !['image/jpeg', 'image/png', 'image/webp'].includes(result.type)) throw new Error('Invalid approved image');
+        return 'data:' + result.type + ';base64,' + result.image;
+      }).catch(error => {
+        approvedImages.delete(id);
+        throw error;
+      });
+    approvedImages.set(id, pending);
+  }
+  return approvedImages.get(id);
+}
+
 async function refresh() {
   try {
     const state = await request('/api/screen', { signal: AbortSignal.timeout(5500) });
     offset = state.now - Date.now();
     if (!refreshTime) refreshTime = state.now;
-    const before = wall.filter(item => item.kind === 'photo').map(item => item.id).join('/');
-    wall = state.approved;
-    const photosChanged = before !== wall.filter(item => item.kind === 'photo').map(item => item.id).join('/');
     schedule = state.schedule;
-    void renderGallery(wall, { reset: photosChanged });
-    renderLetters(wall, state.now);
+    updateWall(state.approved, state.now);
     audio.update(state);
     if (state.joinUrl !== joinUrl) {
       joinUrl = state.joinUrl;
@@ -116,6 +158,7 @@ document.addEventListener('fullscreenchange', () => {
 setInterval(() => void renderGallery(wall, { advance: true }), 12_000);
 setInterval(() => { showSchedule(); renderLetters(wall, Date.now() + offset); }, 1000);
 if (staticScreen) {
+  if (approvedFeed) refreshApproved();
   request('./schedule.json').then(items => {
     schedule = items;
     showSchedule();
