@@ -23,7 +23,7 @@
           <small>비공개 운영 시트의 설정 탭에서 확인할 수 있어요.</small>
         </label>
         <button class="action primary" type="submit">로그인</button>
-        <p id="login-status" class="feedback error" role="status" hidden></p>
+        <p id="login-status" class="feedback" role="status" hidden></p>
       </form>
     </section>
 
@@ -71,6 +71,25 @@
           <button id="previous" class="action compact" type="button">이전</button>
           <button id="next" class="action compact" type="button">다음</button>
         </div>
+      </section>
+      <section class="surface">
+        <details id="password-settings">
+          <summary>비밀번호 변경</summary>
+          <form id="password-form">
+            <label class="field">현재 비밀번호
+              <input id="current-password" type="password" autocomplete="current-password" required>
+            </label>
+            <label class="field">새 비밀번호
+              <input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+              <small>12~128자. 앞뒤 공백 없이 입력해 주세요.</small>
+            </label>
+            <label class="field">새 비밀번호 확인
+              <input id="confirm-password" type="password" autocomplete="new-password" required>
+            </label>
+            <button class="action primary" type="submit">변경 저장</button>
+            <p id="password-status" class="feedback error" role="status" hidden></p>
+          </form>
+        </details>
       </section>
     </div>
   </main>

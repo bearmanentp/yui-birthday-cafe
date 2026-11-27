@@ -3,6 +3,7 @@ import { hundredPointScore, receiptPattern, request, scores } from '../api.js';
 const select = id => document.getElementById(id);
 const loginPanel = select('login-panel');
 const loginForm = select('login-form');
+const passwordForm = select('password-form');
 const dashboard = select('dashboard');
 const passwordInput = select('password');
 const cameraButton = select('camera');
@@ -64,6 +65,9 @@ function lock(message = '') {
   select('items').replaceChildren();
   select('pager').hidden = true;
   setStatus('scan-status', '');
+  passwordForm.reset();
+  select('password-settings').open = false;
+  setStatus('password-status', '');
   setStatus('login-status', message);
 }
 
@@ -129,6 +133,42 @@ loginForm.addEventListener('submit', async event => {
 select('logout').addEventListener('click', () => {
   ++listRequest;
   lock();
+});
+
+passwordForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = passwordForm.querySelector('button');
+  if (button.disabled) return;
+  const newPassword = select('new-password').value;
+  if (newPassword !== select('confirm-password').value) {
+    setStatus('password-status', '새 비밀번호가 서로 달라요.');
+    return;
+  }
+  button.disabled = true;
+  setStatus('password-status', '');
+  try {
+    const result = await request({
+      action: 'adminChangePassword',
+      password: select('current-password').value.trim(),
+      newPassword
+    });
+    if (result.ok) {
+      ++listRequest;
+      lock('비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.');
+      passwordInput.focus();
+      return;
+    }
+    const messages = {
+      unauthorized: '현재 비밀번호를 확인해 주세요.',
+      invalid: '새 비밀번호는 앞뒤 공백 없이 12~128자로 입력해 주세요.',
+      unchanged: '현재와 다른 비밀번호를 입력해 주세요.'
+    };
+    setStatus('password-status', messages[result.error] || '잠시 뒤 다시 시도해 주세요.');
+  } catch {
+    setStatus('password-status', '변경 결과를 확인하지 못했어요. 새 비밀번호로 로그인해 확인해 주세요.');
+  } finally {
+    button.disabled = false;
+  }
 });
 
 searchForm.addEventListener('submit', event => {

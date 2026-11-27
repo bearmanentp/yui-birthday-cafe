@@ -23,7 +23,7 @@ function doPost(event) {
     } catch {
       return { ok: false, error: 'invalid' };
     }
-    if (request?.action === 'adminList' || request?.action === 'adminRedeem') {
+    if (['adminList', 'adminRedeem', 'adminChangePassword'].includes(request?.action)) {
       return quizAdmin_(book, request);
     }
     if (typeof request?.attempt !== 'string' || !ATTEMPT_ID.test(request.attempt)) {

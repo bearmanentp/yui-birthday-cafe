@@ -2,14 +2,13 @@ const QUIZ_RECEIPT = /^YUI-[A-F0-9]{12}$/;
 const QUIZ_LIST_SIZE = 30;
 
 function quizAdmin_(book, request) {
+  if (request.action === 'adminChangePassword') {
+    return withQuizLock_(() => changeQuizPassword_(book, request));
+  }
   const expected = book.getSheetByName('설정').getRange('B8').getDisplayValue().trim();
-  const password = request.password;
-  if (expected.length < 12 || typeof password !== 'string' || password.length !== expected.length) {
+  if (!quizPasswordMatches_(expected, request.password)) {
     return { ok: false, error: 'unauthorized' };
   }
-  let difference = 0;
-  for (let index = 0; index < expected.length; index++) difference |= expected.charCodeAt(index) ^ password.charCodeAt(index);
-  if (difference !== 0) return { ok: false, error: 'unauthorized' };
 
   const sheet = book.getSheetByName('응시 결과');
   if (request.action === 'adminList') return listQuizResults_(sheet, request);
@@ -18,6 +17,26 @@ function quizAdmin_(book, request) {
     return { ok: false, error: 'invalid' };
   }
   return withQuizLock_(() => redeemQuizResult_(sheet, request));
+}
+
+function quizPasswordMatches_(expected, password) {
+  if (expected.length < 12 || typeof password !== 'string' || password.length !== expected.length) return false;
+  let difference = 0;
+  for (let index = 0; index < expected.length; index++) difference |= expected.charCodeAt(index) ^ password.charCodeAt(index);
+  return difference === 0;
+}
+
+function changeQuizPassword_(book, request) {
+  const cell = book.getSheetByName('설정').getRange('B8');
+  const current = cell.getDisplayValue().trim();
+  if (!quizPasswordMatches_(current, request.password)) return { ok: false, error: 'unauthorized' };
+  const next = request.newPassword;
+  if (typeof next !== 'string' || next.length < 12 || next.length > 128 ||
+      next !== next.trim() || /[\u0000-\u001f\u007f]/.test(next)) return { ok: false, error: 'invalid' };
+  if (next === current) return { ok: false, error: 'unchanged' };
+  cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(next).build());
+  SpreadsheetApp.flush();
+  return { ok: true };
 }
 
 function findQuizResult_(sheet, code) {
