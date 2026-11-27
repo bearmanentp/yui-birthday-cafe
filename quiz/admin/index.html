@@ -12,7 +12,6 @@
 </head>
 <body class="form-page">
   <main class="join-page">
-    <a class="back" href="../../admin.html">← 운영자 메뉴</a>
     <header class="admin-head"><h1>유이덕력고사 운영</h1></header>
 
     <section class="surface" id="login-panel" aria-labelledby="login-heading">
@@ -28,6 +27,11 @@
     </section>
 
     <div id="dashboard" hidden>
+      <nav class="operator-tabs" aria-label="관리자 기능">
+        <a href="./" aria-current="page">덕력고사</a>
+        <a href="../../admin.html">사진·편지</a>
+        <a href="../../admin.html?view=schedule">일정·음악</a>
+      </nav>
       <section class="surface" aria-labelledby="scan-heading">
         <div class="panel-head">
           <h2 id="scan-heading">QR 사용 처리</h2>

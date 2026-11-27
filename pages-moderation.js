@@ -12,11 +12,19 @@ const previous = select('#review-prev');
 const dialog = select('#review-image');
 const sessionKey = 'yui-quiz-operator';
 const params = new URLSearchParams(location.search);
+const showSchedule = params.get('view') === 'schedule';
 const menu = select('#operator-menu');
 const loginFeedback = select('#login-feedback');
 let password = JSON.parse(sessionStorage.getItem(sessionKey) || '""') || '';
 let offset = 0;
 let busy = false;
+
+if (showSchedule) {
+  select('#review-section').hidden = true;
+  select('#schedule-section').hidden = false;
+  select('#review-tab').removeAttribute('aria-current');
+  select('#schedule-tab').setAttribute('aria-current', 'page');
+}
 
 function setPassword(value) {
   password = value;
@@ -101,7 +109,7 @@ login.addEventListener('submit', event => {
       setFeedback(loginFeedback, '');
       setPassword(value);
       if (params.get('view') === 'quiz') location.replace('./quiz/admin/');
-      else await load();
+      else if (!showSchedule) await load();
     } catch (error) {
       setFeedback(password ? feedback : loginFeedback, error.message, true);
     }
@@ -110,6 +118,7 @@ login.addEventListener('submit', event => {
 select('#review-logout').addEventListener('click', event => interact(event.currentTarget, async () => {
   setPassword('');
 }));
+select('#schedule-logout').addEventListener('click', () => setPassword(''));
 status.addEventListener('change', () => { offset = 0; interact(status, load); });
 select('#review-refresh').addEventListener('click', event => interact(event.currentTarget, load));
 previous.addEventListener('click', () => interact(previous, async () => { offset = Math.max(0, offset - 30); await load(); }));
@@ -117,4 +126,5 @@ next.addEventListener('click', () => interact(next, async () => { offset += 30; 
 dialog.addEventListener('close', () => select('img', dialog).removeAttribute('src'));
 setPassword(password);
 if (params.has('changed')) setFeedback(loginFeedback, '비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.');
-if (password) interact(select('#review-refresh'), load);
+if (password && params.get('view') === 'quiz') location.replace('./quiz/admin/');
+else if (password && !showSchedule) interact(select('#review-refresh'), load);

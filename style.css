@@ -65,6 +65,10 @@ input[type=checkbox],input[type=range] { accent-color:var(--accent); }
 .panel-head { display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap;margin-bottom:1rem; }
 .panel-head h2 { margin:0;font-size:1.3rem; }
 .actions { display:flex;flex-wrap:wrap;gap:.42rem;align-items:center; }
+.operator-tabs { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-bottom:.75rem; }
+.operator-tabs a { display:grid;place-items:center;min-height:44px;padding:.35rem .2rem;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-weight:750;text-align:center;text-decoration:none; }
+.operator-tabs a:hover { background:var(--pink); }
+.operator-tabs a[aria-current="page"] { background:var(--wine);border-color:var(--wine);color:#fff; }
 .records { display:grid;gap:.75rem; }
 .moderation-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); }
 .record { padding:.8rem;border:1px solid #e5c4c4;border-radius:10px;background:#fff6ec;min-width:0; }
