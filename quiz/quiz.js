@@ -12,6 +12,8 @@ const retry = select('retry');
 const feedback = select('feedback');
 const submit = select('submit');
 const progress = select('progress');
+const cover = select('cover');
+const start = select('start');
 const messages = {
   waiting: ['시험 준비 중이에요', '접수가 시작되면 이곳에서 문제를 풀 수 있어요.'],
   closed: ['시험이 마감됐어요', '참여해 주셔서 감사합니다.'],
@@ -40,6 +42,7 @@ function save() {
 }
 
 function showNotice(title, detail = '', canRetry = false) {
+  cover.hidden = false;
   notice.hidden = false;
   form.hidden = true;
   noticeTitle.textContent = title;
@@ -50,6 +53,7 @@ function showNotice(title, detail = '', canRetry = false) {
 
 function showResult(result) {
   notice.hidden = true;
+  cover.hidden = true;
   form.hidden = true;
   results.hidden = false;
   select('score').textContent = scores.format(result.score) + '점 / ' + scores.format(result.maximum) + '점';
@@ -97,11 +101,14 @@ function questionCard(question, index, chosen) {
   const legend = document.createElement('legend');
   const number = document.createElement('span');
   number.className = 'question-number';
-  number.textContent = (index + 1) + '번 · ' + scores.format(question.points) + '점';
+  number.textContent = (index + 1) + '.';
   const prompt = document.createElement('span');
   prompt.className = 'question-text';
   prompt.textContent = question.prompt;
-  legend.append(number, prompt);
+  const points = document.createElement('span');
+  points.className = 'question-points';
+  points.textContent = '[' + scores.format(question.points) + '점]';
+  legend.append(number, prompt, points);
   fieldset.append(legend);
 
   question.choices.forEach((choice, choiceIndex) => {
@@ -115,7 +122,11 @@ function questionCard(question, index, chosen) {
     input.checked = chosen === choiceIndex + 1;
     const text = document.createElement('span');
     text.textContent = choice;
-    label.append(input, text);
+    const mark = document.createElement('span');
+    mark.className = 'choice-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.textContent = ['①', '②', '③', '④', '⑤'][choiceIndex];
+    label.append(input, mark, text);
     fieldset.append(label);
   });
   card.append(fieldset);
@@ -133,6 +144,7 @@ function updateProgress() {
 }
 
 async function loadExam(changed = false) {
+  start.disabled = true;
   showNotice('시험지를 불러오는 중이에요');
   let response;
   try {
@@ -152,11 +164,20 @@ async function loadExam(changed = false) {
   results.hidden = true;
   feedback.textContent = changed ? messages.changed[1] : '';
   feedback.hidden = !changed;
-  form.hidden = false;
-  updateProgress();
-  if (changed) questions.querySelector('input')?.focus();
+  select('question-count').textContent = exam.questions.length + '문항';
+  start.disabled = false;
+  if (changed) startExam();
 }
 
+function startExam() {
+  cover.hidden = true;
+  notice.hidden = true;
+  form.hidden = false;
+  updateProgress();
+  select('exam-title').focus();
+}
+
+start.addEventListener('click', startExam);
 retry.addEventListener('click', () => loadExam());
 form.addEventListener('change', () => {
   saved = { attempt: saved.attempt, version: exam.version, answers: getAnswers() };

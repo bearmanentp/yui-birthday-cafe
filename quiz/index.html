@@ -3,22 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff3ef">
+  <meta name="theme-color" content="#f3f1e9">
   <title>유이덕력고사 · 유이 생일 카페</title>
   <link rel="icon" href="../assets/berry.png" type="image/png">
-  <link rel="stylesheet" href="./quiz.css">
-  <script type="module" src="./quiz.js"></script>
+  <link rel="stylesheet" href="./quiz.css?v=exam">
+  <script type="module" src="./quiz.js?v=exam"></script>
 </head>
 <body>
   <main class="page">
     <a class="back" href="../">← 생일 카페</a>
-    <header class="hero">
-      <img class="hero-art" src="../assets/mini-guitar.webp" width="160" height="160" alt="">
-      <div>
-        <p class="eyebrow">딸기가 좋은 유이의 우당탕탕 생일 파티</p>
-        <h1>유이덕력고사</h1>
-        <p class="intro">유이를 얼마나 알고 있나요?</p>
-      </div>
+    <header id="cover" class="cover">
+      <p class="exam-year">2026 부산 유이 생일카페</p>
+      <h1>유이덕력고사</h1>
+      <p class="exam-area">유이 탐구 영역</p>
+      <dl class="cover-details"><div><dt>문항 수</dt><dd id="question-count">—</dd></div><div><dt>문항 유형</dt><dd>5지선다형</dd></div></dl>
+      <h2>응시 안내</h2>
+      <ol>
+        <li>각 문항에서 정답 하나를 고르세요.</li>
+        <li>모든 문항에 응답한 뒤 답안을 제출하세요.</li>
+        <li>AI 사용이 확인되면 무효 처리될 수 있어요.</li>
+      </ol>
+      <button id="start" type="button" disabled>시험 시작하기</button>
     </header>
 
     <section id="notice" class="paper" aria-labelledby="notice-title">
@@ -28,9 +33,10 @@
     </section>
 
     <form id="exam" hidden>
+      <header class="exam-header"><p>2026 부산 유이 생일카페</p><h2 id="exam-title" tabindex="-1">유이덕력고사 문제지</h2></header>
       <div class="exam-summary">
         <p id="progress"></p>
-        <p>AI 사용이 확인되면 무효 처리될 수 있어요.</p>
+        <p>유이 탐구 영역</p>
       </div>
       <div id="questions"></div>
       <div class="submit-area">

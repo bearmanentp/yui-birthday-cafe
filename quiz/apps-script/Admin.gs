@@ -11,7 +11,11 @@ function quizAdmin_(book, request) {
   }
 
   const sheet = book.getSheetByName('응시 결과');
-  if (request.action === 'adminList') return listQuizResults_(sheet, request);
+  if (request.action === 'adminList') {
+    const fifthHeading = book.getSheetByName('문제').getRange('H1');
+    if (fifthHeading.isBlank()) fifthHeading.setValue('보기 5');
+    return listQuizResults_(sheet, request);
+  }
   if (typeof request.code !== 'string' || !QUIZ_RECEIPT.test(request.code) ||
       typeof request.claim !== 'string' || !ATTEMPT_ID.test(request.claim)) {
     return { ok: false, error: 'invalid' };

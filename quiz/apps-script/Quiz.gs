@@ -1,4 +1,4 @@
-const QUIZ_HEADERS = ['문제', '보기 1', '보기 2', '보기 3', '보기 4', '정답 번호', '배점'];
+const QUIZ_HEADERS = ['문제', '보기 1', '보기 2', '보기 3', '보기 4', '정답 번호', '배점', '보기 5'];
 const ATTEMPT_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 function doGet() {
@@ -62,18 +62,18 @@ function readExam_(book) {
   const sheet = book.getSheetByName('문제');
   const rows = sheet.getRange(1, 1, Math.max(1, sheet.getLastRow()), QUIZ_HEADERS.length).getDisplayValues();
   const [headers, ...entries] = rows;
-  if (!QUIZ_HEADERS.every((header, index) => header === headers[index])) throw new Error('문제 탭의 제목 행을 확인하세요.');
+  if (!QUIZ_HEADERS.slice(0, 7).every((header, index) => header === headers[index]) || (headers[7] && headers[7] !== QUIZ_HEADERS[7])) throw new Error('문제 탭의 제목 행을 확인하세요.');
 
   const questions = [];
   for (const [index, row] of entries.entries()) {
-    const [prompt, first, second, third, fourth, answerText, pointsText] = row.map(value => value.trim());
+    const [prompt, first, second, third, fourth, answerText, pointsText, fifth] = row.map(value => value.trim());
     if (!row.some(value => value.trim())) continue;
-    const choices = [first, second, third, fourth];
+    const choices = [first, second, third, fourth, fifth];
     while (choices.length && !choices.at(-1)) choices.pop();
     const answer = Number(answerText);
     const points = Number(pointsText);
-    if (!prompt || choices.length < 2 || choices.some(choice => !choice) ||
-        !/^[1-4]$/.test(answerText) || answer > choices.length ||
+    if (!prompt || choices.length !== 5 || choices.some(choice => !choice) ||
+        !/^[1-5]$/.test(answerText) || answer > choices.length ||
         !/^\d+$/.test(pointsText) || !Number.isSafeInteger(points) || points < 1) {
       throw new Error(`문제 탭의 ${index + 2}행을 확인하세요.`);
     }
