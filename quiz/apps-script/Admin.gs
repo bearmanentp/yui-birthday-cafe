@@ -6,7 +6,7 @@ function quizAdmin_(book, request) {
     return withQuizLock_(() => changeQuizPassword_(book, request));
   }
   const expected = book.getSheetByName('설정').getRange('B8').getDisplayValue().trim();
-  if (!quizPasswordMatches_(expected, request.password)) {
+  if (!operatorPasswordAllowed_(expected, request.password)) {
     return { ok: false, error: 'unauthorized' };
   }
 
@@ -19,19 +19,12 @@ function quizAdmin_(book, request) {
   return withQuizLock_(() => redeemQuizResult_(sheet, request));
 }
 
-function quizPasswordMatches_(expected, password) {
-  if (expected.length < 12 || typeof password !== 'string' || password.length !== expected.length) return false;
-  let difference = 0;
-  for (let index = 0; index < expected.length; index++) difference |= expected.charCodeAt(index) ^ password.charCodeAt(index);
-  return difference === 0;
-}
-
 function changeQuizPassword_(book, request) {
   const cell = book.getSheetByName('설정').getRange('B8');
   const current = cell.getDisplayValue().trim();
-  if (!quizPasswordMatches_(current, request.password)) return { ok: false, error: 'unauthorized' };
+  if (!operatorPasswordAllowed_(current, request.password, true)) return { ok: false, error: 'unauthorized' };
   const next = request.newPassword;
-  if (typeof next !== 'string' || next.length < 12 || next.length > 128 ||
+  if (typeof next !== 'string' || (!/^\d{4}$/.test(next) && next.length < 12) || next.length > 128 ||
       next !== next.trim() || /[\u0000-\u001f\u007f]/.test(next)) return { ok: false, error: 'invalid' };
   if (next === current) return { ok: false, error: 'unchanged' };
   cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(next).build());
