@@ -12,7 +12,7 @@ const messages = {
   already_inside: '이미 입장했어요', already_outside: '이미 퇴장했어요', not_entered: '입장 기록을 확인해 주세요'
 };
 let mode = 'enter';
-const { monitor, speak, stopVoice, unlockAudio } = window.ticketPresence;
+const { monitor, speak, stopVoice } = window.ticketPresence;
 const greeting = '안녕하십니까? 무엇을 도와드릴까요?';
 const issuePrompt = '이 주소로 발급을 휴대폰을 통해 하여 주세요.';
 const scanPrompts = {
@@ -80,7 +80,7 @@ function home() {
 function wake() {
   $('standby').hidden = true;
   $('station').inert = false;
-  speak('greeting', greeting);
+  speak(greeting);
 }
 
 $('station').addEventListener('pointerdown', () => { lastInteraction = performance.now(); });
@@ -89,12 +89,11 @@ $('standby').addEventListener('click', () => { lastInteraction = performance.now
 $('standby').addEventListener('click', wake);
 
 function setMode(next) {
-  unlockAudio();
   mode = next;
   $('scan-title').textContent = next === 'enter' ? '입장 · 재입장' : '퇴장';
   notice(next === 'enter' ? '입장 QR을 보여 주세요' : '퇴장 QR을 보여 주세요');
   view('camera-view');
-  speak(next, scanPrompts[next]);
+  speak(scanPrompts[next]);
 }
 for (const id of ['enter', 'exit']) $(id).addEventListener('click', () => setMode(id));
 
@@ -194,7 +193,6 @@ function readFrame(now) {
   void scan(decoded);
 }
 async function startCamera() {
-  unlockAudio();
   if (cameraStarting) return;
   cameraStarting = true;
   const version = cameraVersion;
@@ -262,7 +260,6 @@ async function startCamera() {
 for (const id of ['start-camera', 'scan-camera']) $(id).addEventListener('click', startCamera);
 
 $('issue-onsite').addEventListener('click', async () => {
-  unlockAudio();
   stopVoice();
   $('claim-qr').hidden = $('claim-link').hidden = true;
   $('claim-status').textContent = '발급 QR 준비 중';
@@ -279,7 +276,7 @@ $('issue-onsite').addEventListener('click', async () => {
     address.href = url;
     address.textContent = url;
     qr.hidden = address.hidden = false;
-    speak('issue', issuePrompt);
+    speak(issuePrompt);
     $('claim-status').textContent = '';
     const deadline = Date.now() + 15_000;
     claimTimer = setInterval(() => {
