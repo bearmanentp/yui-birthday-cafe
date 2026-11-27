@@ -80,20 +80,15 @@ function button(label, handler, primary = false) {
 
 async function load() {
   const result = await call('list', { status: status.value, offset });
+  const letters = result.items.filter(item => item.kind === 'letter');
   if (!result.items.length && offset > 0) { offset -= 30; return load(); }
   list.replaceChildren();
-  if (!result.items.length) list.append(element('p', 'status-note', '표시할 접수 항목이 없어요.'));
-  for (const item of result.items) {
+  if (!letters.length) list.append(element('p', 'status-note', '표시할 접수 항목이 없어요.'));
+  for (const item of letters) {
     const card = element('article', 'record');
     card.append(element('div', 'meta', (item.kind === 'photo' ? '사진' : '편지') + ' · ' + item.created), element('h3', '', item.nickname));
     if (item.message) card.append(element('p', '', item.message));
     const actions = element('div', 'actions');
-    if (item.attachment) actions.append(button('첨부 사진 보기', async () => {
-      const image = await call('image', { id: item.id });
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) throw new Error('사진 형식을 확인해 주세요.');
-      select('img', dialog).src = 'data:' + image.type + ';base64,' + image.image;
-      dialog.showModal();
-    }));
     for (const decision of ['승인', '거절']) {
       if (decision === item.status) continue;
       actions.append(button(decision === '거절' && item.status === '승인' ? '게시 내리기' : decision, async () => {
@@ -140,3 +135,4 @@ if (password) {
     } else setFeedback(feedback, error.message, true);
   });
 } else setPassword('');
+
