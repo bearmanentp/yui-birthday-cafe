@@ -125,7 +125,7 @@ setInterval(async () => {
   swapping = true;
   const next = (portrait + 1) % 5;
   const incoming = poses[1 - visible];
-  incoming.src = (staticScreen ? './' : '/') + 'assets/yui-' + next + '.webp';
+  incoming.src = new URL('./assets/yui-' + next + '.webp', import.meta.url).href;
   try {
     await incoming.decode();
     incoming.classList.add('shown');
@@ -167,7 +167,7 @@ if (staticScreen) {
     });
     refreshApproved();
   }
-  request('./schedule.json').then(items => {
+  request(new URL('./schedule.json', import.meta.url)).then(items => {
     schedule = items;
     showSchedule();
   }).catch(() => { select('#sound-status').textContent = '행사 일정을 불러올 수 없어요.'; });

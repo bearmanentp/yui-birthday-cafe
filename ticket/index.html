@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="ticket-backend" content="https://geunman.tail76e6fb.ts.net:8443"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>유이 생일파티 입장권</title><link rel="stylesheet" href="../ticket.css"><script defer src="../ticket.js"></script></head>
+<body class="guest"><main class="guest-card">
+  <img class="berry" src="../assets/berry.png" alt="">
+  <h1>유이 생일파티 입장권</h1>
+  <form id="issue">
+    <label>이름<input name="name" required maxlength="40" autocomplete="name"></label>
+    <label>전화번호<input name="phone" type="tel" required maxlength="25" autocomplete="tel"></label>
+    <p class="muted">입장 확인과 방문 기록 관리를 위해 입력한 정보를 저장해요.</p>
+    <button>입장권 받기</button>
+  </form>
+  <section id="ticket" hidden>
+    <img id="qr" alt="입장권 QR">
+    <strong id="code"></strong>
+    <a id="souvenir" class="button" download hidden>기념 일러스트 저장</a>
+    <p>입장·퇴장할 때 이 QR을 보여 주세요.</p>
+  </section>
+  <p id="status" role="status"></p>
+</main></body></html>

@@ -44,7 +44,7 @@ async function openMenu(value) {
   login.reset();
   setFeedback(loginFeedback, '');
   setPassword(value);
-  if (params.get('view') === 'quiz') location.replace('./quiz/admin/');
+  if (params.get('view') === 'quiz') location.replace(new URL('./quiz/admin/', import.meta.url));
   else if (!showSchedule) await load();
 }
 

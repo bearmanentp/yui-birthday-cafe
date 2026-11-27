@@ -106,7 +106,7 @@ async function loadList(targetPage = page) {
     if (sequence !== listRequest) return;
     if (result.error === 'unauthorized') {
       lock('운영 비밀번호를 확인해 주세요.');
-      location.replace('../../admin.html?view=quiz');
+      location.replace('../../admin/?view=quiz');
       return;
     }
     if (!result.ok) throw new Error('Result lookup failed');
@@ -135,7 +135,7 @@ loginForm.addEventListener('submit', async event => {
 select('logout').addEventListener('click', () => {
   ++listRequest;
   lock();
-  location.replace('../../admin.html');
+  location.replace('../../admin/');
 });
 
 passwordForm.addEventListener('submit', async event => {
@@ -158,7 +158,7 @@ passwordForm.addEventListener('submit', async event => {
     if (result.ok) {
       ++listRequest;
       lock('비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.');
-      location.replace('../../admin.html?view=quiz&changed=1');
+      location.replace('../../admin/?view=quiz&changed=1');
       return;
     }
     const messages = {
@@ -228,7 +228,7 @@ async function redeem(value) {
     if (dashboard.hidden) return;
     if (result.error === 'unauthorized') {
       lock('운영 비밀번호를 확인해 주세요.');
-      location.replace('../../admin.html?view=quiz');
+      location.replace('../../admin/?view=quiz');
       return;
     }
     if (result.error === 'not_found') {
@@ -309,4 +309,4 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 if (password) loadList();
-else location.replace('../../admin.html?view=quiz');
+else location.replace('../../admin/?view=quiz');
