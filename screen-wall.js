@@ -17,7 +17,7 @@ function letterCard(item) {
 
 export function renderLetters(wall, now) {
   const approved = new Set(wall.map(item => item.id));
-  const active = wall.filter(item => item.kind === 'letter' && now - item.published < letterLifetime).slice(0, 3);
+  const active = wall.filter(item => item.kind === 'letter' && now - item.published < letterLifetime).slice(0, 6);
   const activeIds = new Set(active.map(item => item.id));
   for (const [index, letters] of letterWalls.entries()) {
     const count = active.filter((_, position) => position % 2 === index).length;
@@ -59,4 +59,5 @@ export function renderLetters(wall, now) {
     slot.classList.remove('leaving');
   });
 }
+
 

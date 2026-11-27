@@ -1,6 +1,6 @@
 import { select, request, seoulTime } from './common.js';
 import { ScreenAudio } from './screen-audio.js';
-import { renderLetters } from './screen-wall.js?v=a5a4dd5603b1';
+import { renderLetters } from './screen-wall.js?v=15659ed4eb60';
 
 const approvedFeed = select('meta[name=approved-feed]')?.content;
 const staticScreen = Boolean(select('meta[name=static-screen]'));
@@ -29,7 +29,7 @@ async function refreshApproved() {
   try {
     const result = await request(approvedFeed + '?action=approved', { signal: AbortSignal.timeout(10000) });
     if (!result.ok || !Array.isArray(result.approved)) throw new Error('Invalid approved feed');
-    initialLetterIds ??= new Set(result.approved.filter(item => item.kind === 'letter').slice(0, 3).map(item => item.id));
+    initialLetterIds ??= new Set(result.approved.filter(item => item.kind === 'letter').slice(0, 6).map(item => item.id));
     const items = result.approved.map(item => ({
       ...item,
       published: initialLetterIds.has(item.id) ? Math.max(item.published, initialWallTime) : item.published,
@@ -145,3 +145,4 @@ if (staticScreen) {
 } else {
   refresh();
 }
+
