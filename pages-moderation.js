@@ -53,10 +53,7 @@ async function call(action, fields = {}) {
     signal: AbortSignal.timeout(40000)
   });
   const data = await response.json();
-  if (data.code === 'login') {
-    setPassword('');
-    setFeedback(loginFeedback, data.error, true);
-  }
+  if (data.code === 'login') throw new Error('편지 검토 인증에 실패했어요. 덕력고사에서는 현재 로그인으로 계속 이용할 수 있어요.');
   if (!response.ok || !data.ok) throw new Error(data.error || '요청을 처리하지 못했어요.');
   return data;
 }
@@ -135,4 +132,5 @@ if (password) {
     } else setFeedback(feedback, error.message, true);
   });
 } else setPassword('');
+
 
