@@ -203,7 +203,7 @@ function stopCamera() {
   scanner?.destroy();
   scanner = undefined;
   cameraButton.textContent = '카메라로 스캔';
-  preview.hidden = true;
+  select('camera-preview').hidden = true;
 }
 
 async function redeem(value) {
@@ -262,12 +262,13 @@ cameraButton.addEventListener('click', async () => {
   try {
     const { default: QrScanner } = await import('../vendor/qr-scanner.min.js');
     if (run !== cameraRun) return;
+    // QrScanner collapses videos that are hidden when it initializes.
+    select('camera-preview').hidden = false;
     scanner = new QrScanner(preview, result => redeem(result.data), {
       preferredCamera: 'environment',
       returnDetailedScanResult: true,
       onDecodeError: () => {}
     });
-    preview.hidden = false;
     cameraButton.textContent = '카메라 닫기';
     await scanner.start();
     if (run === cameraRun) setStatus('scan-status', '참가자의 QR을 화면에 비춰 주세요.');

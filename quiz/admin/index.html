@@ -42,7 +42,10 @@
           <button id="select-image" class="action" type="button">QR 사진 불러오기</button>
           <input id="qr-file" type="file" accept="image/*" hidden>
         </div>
-        <video id="preview" playsinline muted hidden></video>
+        <div id="camera-preview" hidden>
+          <video id="preview" playsinline muted aria-label="QR 스캔 카메라 미리보기"></video>
+          <div class="scan-guide" aria-hidden="true"></div>
+        </div>
         <p id="scan-status" class="feedback" role="status" hidden></p>
 
         <div id="claim-result" class="claim-result" role="status" tabindex="-1" hidden>
