@@ -158,6 +158,13 @@ if (staticScreen) {
         if (event.data === 'updated') refreshApproved();
       });
     }
+    window.addEventListener('online', refreshApproved);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) refreshApproved();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshApproved();
+    });
     refreshApproved();
   }
   request('./schedule.json').then(items => {
