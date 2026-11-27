@@ -5,6 +5,8 @@ const form = select('#join-form');
 const image = form.elements.image;
 const preview = select('#preview');
 const feedback = select('#feedback');
+const directJoin = select('#direct-join');
+if (backend) select('a', directJoin).href = backend + '/join';
 const success = select('#success');
 const button = select('button[type=submit]', form);
 let previewUrl;
@@ -52,6 +54,7 @@ async function imageForUpload(file) {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   button.disabled = true;
+  directJoin.hidden = true;
   setFeedback(feedback, '보내는 중이에요…');
   try {
     const data = new FormData(form);
@@ -68,6 +71,7 @@ form.addEventListener('submit', async event => {
     success.hidden = false;
     select('h2', success).focus();
   } catch (error) {
+    if (backend && error instanceof TypeError) directJoin.hidden = false;
     setFeedback(feedback, error.name === 'TimeoutError' ? '응답 시간이 길어졌어요. 연결을 확인해 주세요.' : error.message, true);
   } finally { button.disabled = false; }
 });
@@ -77,4 +81,5 @@ select('#send-again').addEventListener('click', () => {
   select('input[name=kind]:checked', form).focus();
 });
 updateType();
+
 
