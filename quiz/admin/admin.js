@@ -14,7 +14,8 @@ const searchForm = select('search-form');
 const claimResult = select('claim-result');
 const previous = select('previous');
 const next = select('next');
-const sessionKey = 'yui-quiz-operator';
+const sessionKey = 'yui-quiz-operator-v2';
+writeSession('yui-quiz-operator', null);
 const claimKey = 'yui-quiz-pending-claim';
 const dates = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -302,6 +303,10 @@ manualForm.addEventListener('submit', event => {
   event.preventDefault();
   redeem(select('claim-input').value);
 });
-window.addEventListener('pagehide', stopCamera);
+window.addEventListener('pagehide', () => {
+  dashboard.hidden = true;
+  stopCamera();
+});
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 if (password) loadList();
 else location.replace('../../admin.html?view=quiz');
