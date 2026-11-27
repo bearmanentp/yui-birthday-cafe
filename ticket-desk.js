@@ -6,7 +6,13 @@ const number = $('number');
 const login = $('login');
 const backend = document.querySelector('meta[name="ticket-backend"]')?.content || '';
 const authKey = 'yui-ticket-desk';
+const fullscreenKey = 'yui-ticket-desk-fullscreen';
+const cameraKey = 'yui-ticket-desk-camera';
 let token = backend ? sessionStorage.getItem(authKey) : null;
+let wantsFullscreen = sessionStorage.getItem(fullscreenKey) === '1';
+let stationReady = false;
+let restoringSession = false;
+let holdTimer;
 const messages = {
   enter: '입장 완료', reenter: '재입장 완료', exit: '퇴장 완료',
   already_inside: '이미 입장했어요', already_outside: '이미 퇴장했어요', not_entered: '입장 기록을 확인해 주세요'
@@ -79,8 +85,8 @@ function home() {
 
 function wake() {
   $('standby').hidden = true;
-  $('station').inert = false;
-  speak(greeting);
+  updateFullscreen();
+  if ($('resume').hidden && !$('operator-dialog').open) speak(greeting);
 }
 
 $('station').addEventListener('pointerdown', () => { lastInteraction = performance.now(); });
@@ -98,6 +104,8 @@ function setMode(next) {
 for (const id of ['enter', 'exit']) $(id).addEventListener('click', () => setMode(id));
 
 function showLogin() {
+  stationReady = false;
+  restoringSession = false;
   if (backend) sessionStorage.removeItem(authKey);
   token = null;
   cameraVersion += 1;
@@ -107,13 +115,14 @@ function showLogin() {
   video.srcObject = null;
   home();
   $('standby').hidden = true;
-  $('station').inert = false;
+  if ($('operator-dialog').open) $('operator-dialog').close();
   $('start-camera').hidden = false;
   $('scan-camera').hidden = false;
   $('reticle').hidden = true;
   $('station').hidden = $('footer').hidden = true;
   login.hidden = false;
   clearInterval(syncTimer);
+  updateFullscreen();
 }
 
 async function refreshSync() {
@@ -129,11 +138,21 @@ async function refreshSync() {
 }
 
 function showStation() {
+  stationReady = true;
+  restoringSession = false;
   login.hidden = true;
   $('station').hidden = $('footer').hidden = false;
   view('home');
+  updateFullscreen();
+  if (sessionStorage.getItem(cameraKey) === '1') void startCamera();
   void refreshSync();
   syncTimer = setInterval(refreshSync, 4000);
+}
+
+function saveToken(result) {
+  if (!backend) return;
+  token = result.token;
+  sessionStorage.setItem(authKey, token);
 }
 
 login.addEventListener('submit', async event => {
@@ -141,22 +160,84 @@ login.addEventListener('submit', async event => {
   const input = login.querySelector('input');
   try {
     const result = await api('login', { password: input.value });
-    if (backend) {
-      token = result.token;
-      sessionStorage.setItem(authKey, token);
-    }
+    saveToken(result);
     input.value = '';
     $('login-error').textContent = '';
     showStation();
   } catch (error) { $('login-error').textContent = error.message; }
 });
-$('fullscreen').addEventListener('click', async () => {
+function updateFullscreen() {
+  const fullscreen = Boolean(document.fullscreenElement);
+  const resume = restoringSession || (stationReady && wantsFullscreen && !fullscreen);
+  $('fullscreen').hidden = !stationReady || fullscreen || resume || !document.fullscreenEnabled;
+  $('operator-controls').disabled = !stationReady || !fullscreen;
+  $('resume').hidden = !resume;
+  $('resume-fullscreen').textContent = restoringSession ? '연결 다시 확인' : '입장 데스크 계속';
+  $('station').inert = resume || !$('standby').hidden;
+}
+
+async function enterFullscreen() {
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
-  } catch { notice('전체 화면을 열 수 없어요'); }
+    await document.documentElement.requestFullscreen();
+    wantsFullscreen = true;
+    sessionStorage.setItem(fullscreenKey, '1');
+    $('resume-error').textContent = '';
+    updateFullscreen();
+  } catch {
+    const message = '전체 화면을 열 수 없어요. 브라우저 설정을 확인해 주세요.';
+    if ($('resume').hidden) $('home-status').textContent = message;
+    else $('resume-error').textContent = message;
+  }
+}
+
+$('fullscreen').addEventListener('click', enterFullscreen);
+$('resume-fullscreen').addEventListener('click', () => {
+  if (restoringSession) void restoreSession();
+  else void enterFullscreen();
 });
-document.addEventListener('fullscreenchange', () => { $('fullscreen').textContent = document.fullscreenElement ? '전체 화면 닫기' : '전체 화면'; });
+document.addEventListener('fullscreenchange', updateFullscreen);
+
+const logo = $('operator-controls');
+function openOperator() {
+  if (!stationReady || !document.fullscreenElement || $('operator-dialog').open) return;
+  stopVoice();
+  $('unlock-error').textContent = '';
+  $('operator-unlock').reset();
+  $('operator-dialog').showModal();
+}
+function startHold() {
+  if (!logo.disabled) holdTimer = setTimeout(openOperator, 1400);
+}
+function clearHold() { clearTimeout(holdTimer); }
+logo.addEventListener('pointerdown', startHold);
+for (const event of ['pointerup', 'pointerleave', 'pointercancel']) logo.addEventListener(event, clearHold);
+logo.addEventListener('contextmenu', event => event.preventDefault());
+logo.addEventListener('keydown', event => {
+  if (['Enter', ' '].includes(event.key) && !event.repeat) startHold();
+});
+logo.addEventListener('keyup', clearHold);
+$('close-operator').addEventListener('click', () => $('operator-dialog').close());
+$('operator-unlock').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type=submit]');
+  button.disabled = true;
+  try {
+    const result = await api('login', { password: form.querySelector('input').value });
+    if (!$('operator-dialog').open) return;
+    saveToken(result);
+    wantsFullscreen = false;
+    sessionStorage.removeItem(fullscreenKey);
+    if (document.fullscreenElement) await document.exitFullscreen();
+    $('operator-dialog').close();
+    updateFullscreen();
+  } catch (error) {
+    $('unlock-error').textContent = error.status ? error.message : '운영 비밀번호를 확인할 수 없어요.';
+  } finally {
+    button.disabled = false;
+    form.reset();
+  }
+});
 
 async function scan(value) {
   if (processing) return false;
@@ -205,7 +286,7 @@ async function startCamera() {
     $('start-camera').hidden = false;
     if (!$('standby').hidden) {
       $('standby').hidden = true;
-      $('station').inert = false;
+      updateFullscreen();
     }
   }
   try {
@@ -219,6 +300,7 @@ async function startCamera() {
         return;
       }
       video.srcObject = stream;
+      sessionStorage.setItem(cameraKey, '1');
       const [track] = stream.getVideoTracks();
       track.addEventListener('ended', () => {
         if (video.srcObject !== stream) return;
@@ -241,10 +323,10 @@ async function startCamera() {
           if (activeView === 'home') wake();
         },
         onIdle() {
-          if (processing) return false;
+          if (processing || !$('resume').hidden || $('operator-dialog').open) return false;
           home();
           $('standby').hidden = false;
-          $('station').inert = true;
+          updateFullscreen();
           return true;
         },
         onError: detectionError
@@ -273,7 +355,6 @@ $('issue-onsite').addEventListener('click', async () => {
     await qr.decode();
     if (version !== viewVersion) return;
     const address = $('claim-link');
-    address.href = url;
     address.textContent = url;
     qr.hidden = address.hidden = false;
     speak(issuePrompt);
@@ -312,18 +393,20 @@ $('keypad').addEventListener('submit', async event => {
     view('camera-view');
   }
 });
-if (backend) $('history').addEventListener('click', async event => {
-  event.preventDefault();
+async function restoreSession() {
+  $('resume-fullscreen').disabled = true;
   try {
-    const response = await request('tickets/history.csv');
-    if (response.status === 401) { showLogin(); return; }
-    if (!response.ok) throw new Error();
-    const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'yui-ticket-history.csv';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch { $('sync').textContent = '기록을 내려받을 수 없어요'; }
-});
-void api('session').then(showStation, showLogin);
+    await api('session');
+    $('resume-error').textContent = '';
+    showStation();
+  } catch (error) {
+    if (error.status === 401) showLogin();
+    else {
+      restoringSession = true;
+      login.hidden = true;
+      $('resume-error').textContent = '입장 데스크 연결을 확인해 주세요.';
+      updateFullscreen();
+    }
+  } finally { $('resume-fullscreen').disabled = false; }
+}
+void restoreSession();

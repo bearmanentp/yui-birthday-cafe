@@ -2,12 +2,13 @@
 <html lang="ko"><head>
   <meta charset="utf-8"><meta name="ticket-backend" content="https://geunman.tail76e6fb.ts.net:8443"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>유이 생일파티 입장 데스크</title>
-  <link rel="icon" href="../assets/berry.png"><link rel="stylesheet" href="../ticket.css?v=kiosk-2">
-  <script defer src="../ticket-decoder.js"></script><script defer src="../ticket-presence.js?v=kiosk-4"></script><script defer src="../ticket-desk.js?v=kiosk-4"></script>
+  <link rel="icon" href="../assets/berry.png"><link rel="stylesheet" href="../ticket.css?v=kiosk-5">
+  <script defer src="../ticket-decoder.js"></script><script defer src="../ticket-presence.js?v=kiosk-4"></script><script defer src="../ticket-desk.js?v=kiosk-5"></script>
 </head>
 <body class="desk"><main class="desk-shell">
-  <header><div class="brand"><img class="berry" src="../assets/berry.png" alt=""><h1>유이 생일파티 입장 데스크</h1></div><button id="fullscreen" class="secondary">전체 화면</button></header>
+  <header><div class="brand"><button id="operator-controls" class="logo-button" aria-label="운영 메뉴" disabled><img class="berry" src="../assets/berry.png" alt="" draggable="false"></button><h1>유이 생일파티 입장 데스크</h1></div><button id="fullscreen" class="secondary" hidden>전체 화면 시작</button></header>
   <form id="login"><label>운영 비밀번호<input type="password" required autocomplete="current-password"></label><button>로그인</button><p id="login-error" role="status"></p></form>
+  <section id="resume" hidden><button id="resume-fullscreen">입장 데스크 계속</button><p id="resume-error" role="status"></p></section>
   <section id="station" hidden>
     <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
     <section id="home" class="viewport" aria-label="처음 화면">
@@ -18,7 +19,7 @@
     <section id="claim-view" class="viewport" hidden>
       <p>이 주소로 발급을 휴대폰을 통해 하여 주세요.</p>
       <img id="claim-qr" alt="현장 발급 QR" hidden>
-      <a id="claim-link" target="_blank" rel="noopener noreferrer" hidden></a>
+      <p id="claim-link" hidden></p>
       <p id="claim-status" role="status"></p>
       <button id="back-claim" class="secondary">돌아가기</button>
     </section>
@@ -40,6 +41,14 @@
       </aside>
     </section>
   </section>
-  <footer id="footer" hidden><span id="sync" role="status"></span><span id="voice-status" role="status"></span><a id="history" href="https://geunman.tail76e6fb.ts.net:8443/api/ticket-desk/history.csv">기록 CSV</a></footer>
+  <footer id="footer" hidden><span id="sync" role="status"></span><span id="voice-status" role="status"></span></footer>
   <button id="standby" type="button" aria-label="대기 화면 깨우기" hidden></button>
+  <dialog id="operator-dialog">
+    <form id="operator-unlock">
+      <h2>전체 화면 해제</h2>
+      <label>운영 비밀번호<input type="password" required autocomplete="current-password"></label>
+      <p id="unlock-error" role="status"></p>
+      <div class="actions"><button type="button" id="close-operator" class="secondary">취소</button><button type="submit">해제</button></div>
+    </form>
+  </dialog>
 </main></body></html>

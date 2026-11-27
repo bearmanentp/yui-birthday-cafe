@@ -25,6 +25,8 @@ h1{font-family:Gaegu,system-ui,sans-serif;font-size:2em;line-height:1}
 .desk-shell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(3px,1.65vmin,18px);padding:clamp(4px,2vmin,26px);font-size:clamp(8px,2.4vmin,25px);background:radial-gradient(ellipse at top left,#fff5ea,#fae9ec 65%,#f4d8e3)}
 .desk header,.desk footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:.55em}
 .desk header button{flex:none}
+.logo-button{padding:0;min-block-size:0;display:grid;background:transparent;border:0;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.logo-button:disabled{opacity:1;cursor:default}
 .desk footer{font-size:.78em;color:var(--muted)}
 .desk footer a{color:var(--wine);white-space:nowrap}
 #station{display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);min-height:0;position:relative;--panel-gap:clamp(3px,1.65vmin,18px)}
@@ -65,5 +67,10 @@ h1{font-family:Gaegu,system-ui,sans-serif;font-size:2em;line-height:1}
 #keys [data-key=erase]{grid-column:span 4}
 #login{margin:auto;width:min(100%,22em);display:grid;gap:.55em;align-self:center}
 #standby{position:fixed;inset:0;z-index:10;width:100%;height:100%;border:0;border-radius:0;background:#000}
+#resume{position:fixed;inset:0;z-index:11;display:grid;align-content:center;justify-items:center;gap:.65em;padding:1em;text-align:center;background:var(--paper)}
+#resume-error,#unlock-error{color:var(--wine)}
+#operator-dialog{width:min(90%,23em);max-height:94dvh;border:1px solid var(--line);border-radius:1em;padding:1em;background:var(--paper);color:var(--ink)}
+#operator-dialog::backdrop{background:#281622a0}
+#operator-unlock{display:grid;gap:.65em}
 @media(orientation:portrait){#scan-view{grid-template-columns:1fr;grid-template-rows:minmax(0,1.35fr) minmax(0,1fr)}#station[data-view=camera-view] #camera{width:100%;height:calc((100% - var(--panel-gap)) * .574468)}}
 @media(max-height:340px) and (orientation:landscape){.desk-shell header h1{font-size:1.45em}.desk-shell button{min-block-size:1.9em}.desk-shell #keys button{min-block-size:0}}
