@@ -6,49 +6,21 @@
   <meta name="robots" content="noindex">
   <title>입장 데스크 음성 테스트</title>
   <link rel="stylesheet" href="../../ticket.css">
+  <script defer src="../../ticket-audio.js?v=kiosk-8"></script>
 </head>
 <body class="guest">
   <main class="guest-card">
-    <h1>브라우저 음성 테스트</h1>
-    <button id="test">한국어 한 문장 재생</button>
+    <h1>안내 음성 테스트</h1>
+    <button id="test">인사말 재생</button>
     <p id="status" role="status"></p>
   </main>
   <script>
     const button = document.getElementById('test');
     const status = document.getElementById('status');
-    const speech = window.speechSynthesis;
-    if (!speech || !window.SpeechSynthesisUtterance) {
-      button.disabled = true;
-      status.textContent = '이 브라우저에서는 웹페이지의 TTS를 사용할 수 없어요.';
-    }
-    let utterance;
-    button.addEventListener('click', () => {
-      button.disabled = true;
-      status.textContent = '음성 재생 요청 중';
-      utterance = new SpeechSynthesisUtterance('안녕하십니까? 무엇을 도와드릴까요?');
-      utterance.lang = 'ko-KR';
-      const current = utterance;
-      let started = false;
-      const timer = setTimeout(() => {
-        finish(started ? '재생 완료 신호를 받지 못했어요.' : '재생 시작 신호를 받지 못했어요.');
-        speech.cancel();
-      }, 8000);
-      const finish = message => {
-        if (current !== utterance) return;
-        utterance = null;
-        clearTimeout(timer);
-        status.textContent = message;
-        button.disabled = false;
-      };
-      utterance.onstart = () => {
-        if (current !== utterance) return;
-        started = true;
-        status.textContent = '브라우저가 재생 시작을 알렸어요.';
-      };
-      utterance.onend = () => finish('브라우저가 재생 완료를 알렸어요.');
-      utterance.onerror = event => finish('재생 오류 · ' + (event.error || '원인 미제공'));
-      try { speech.speak(utterance); }
-      catch { finish('브라우저가 음성 요청을 받지 못했어요.'); }
+    button.addEventListener('click', async () => {
+      status.textContent = '';
+      const played = await window.ticketAudio.play('greeting');
+      if (played !== null) status.textContent = played ? '인사말을 재생했어요.' : '인사말을 재생할 수 없어요.';
     });
   </script>
 </body>

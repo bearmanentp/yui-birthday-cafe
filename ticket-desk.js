@@ -18,13 +18,8 @@ const messages = {
   already_inside: '이미 입장했어요', already_outside: '이미 퇴장했어요', not_entered: '입장 기록을 확인해 주세요'
 };
 let mode = 'enter';
-const { monitor, refreshVoices, speak, stopVoice } = window.ticketPresence;
-const greeting = '안녕하십니까? 무엇을 도와드릴까요?';
-const issuePrompt = '이 주소로 발급을 휴대폰을 통해 하여 주세요.';
-const scanPrompts = {
-  enter: '유이 생일 파티 방문을 환영합니다. 키오스크 QR 인식기에 미리 발급하신 입장권 QR을 보여주시거나 입장권 코드를 입력하여 주세요.',
-  exit: '유이 생일 파티에 방문해 주셔서 감사합니다. 퇴장 처리를 위해 키오스크 QR 인식기에 입장권 QR을 보여주시거나 입장권 코드를 입력하여 주세요.'
-};
+const { monitor } = window.ticketPresence;
+const { play: playVoice, stop: stopVoice, ready: audioReady } = window.ticketAudio;
 let activeView = 'home';
 let viewVersion = 0;
 let processing = false;
@@ -88,7 +83,15 @@ function wake() {
   updateFullscreen();
   if ($('resume').hidden && !$('operator-dialog').open && performance.now() - lastGreeting > 4000) {
     lastGreeting = performance.now();
-    speak(greeting);
+    void announce('greeting');
+  }
+}
+
+async function announce(clip, test = false) {
+  const played = await playVoice(clip);
+  if (played && video.srcObject?.active && presence && !cameraStarting) $('start-camera').hidden = true;
+  if (test && played !== null) {
+    $('voice-status').textContent = played ? '안내 음성을 재생했어요.' : '안내 음성을 재생할 수 없어요.';
   }
 }
 
@@ -102,7 +105,7 @@ function setMode(next) {
   $('scan-title').textContent = next === 'enter' ? '입장 · 재입장' : '퇴장';
   notice(next === 'enter' ? '입장 QR을 보여 주세요' : '퇴장 QR을 보여 주세요');
   view('camera-view');
-  speak(scanPrompts[next]);
+  void announce(next);
 }
 for (const id of ['enter', 'exit']) $(id).addEventListener('click', () => setMode(id));
 
@@ -120,6 +123,7 @@ function showLogin() {
   $('standby').hidden = true;
   if ($('operator-dialog').open) $('operator-dialog').close();
   $('start-camera').hidden = false;
+  $('start-camera').textContent = '카메라 · 음성 시작';
   $('scan-camera').hidden = false;
   $('reticle').hidden = true;
   $('station').hidden = true;
@@ -182,9 +186,9 @@ $('fullscreen').addEventListener('click', enterFullscreen);
 $('resume-fullscreen').addEventListener('click', () => {
   if (restoringSession) void restoreSession();
   else {
-    void enterFullscreen();
     lastGreeting = performance.now();
-    speak(greeting);
+    void announce('greeting');
+    void enterFullscreen();
   }
 });
 document.addEventListener('fullscreenchange', updateFullscreen);
@@ -195,7 +199,7 @@ function openOperator() {
   stopVoice();
   $('unlock-error').textContent = '';
   $('operator-unlock').reset();
-  refreshVoices();
+  $('voice-status').textContent = '';
   $('operator-dialog').showModal();
 }
 function startHold() {
@@ -210,28 +214,9 @@ logo.addEventListener('keydown', event => {
 });
 logo.addEventListener('keyup', clearHold);
 $('close-operator').addEventListener('click', () => $('operator-dialog').close());
-$('test-voice').addEventListener('click', () => speak(greeting, true));
-$('test-tone').addEventListener('click', async () => {
-  stopVoice();
-  const status = $('voice-status');
-  const Context = window.AudioContext || window.webkitAudioContext;
-  if (!Context) { status.textContent = '이 브라우저에서 기기 소리를 테스트할 수 없어요.'; return; }
-  const audio = new Context();
-  try {
-    await audio.resume();
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    gain.gain.value = 0.16;
-    osc.frequency.value = 660;
-    osc.connect(gain).connect(audio.destination);
-    osc.onended = () => { void audio.close(); };
-    osc.start();
-    osc.stop(audio.currentTime + 0.35);
-    status.textContent = '테스트음을 재생했어요.';
-  } catch {
-    void audio.close();
-    status.textContent = '기기 소리를 재생할 수 없어요.';
-  }
+$('test-voice').addEventListener('click', () => {
+  $('voice-status').textContent = '';
+  void announce('greeting', true);
 });
 $('operator-unlock').addEventListener('submit', async event => {
   event.preventDefault();
@@ -300,6 +285,7 @@ async function startCamera() {
     const message = '사람 감지를 시작할 수 없어요. 카메라 · 음성 시작을 다시 눌러 주세요.';
     status.textContent = message;
     $('start-camera').hidden = false;
+    $('start-camera').textContent = '카메라 · 음성 시작';
     if (!$('standby').hidden) {
       $('standby').hidden = true;
       updateFullscreen();
@@ -326,7 +312,7 @@ async function startCamera() {
       }, { once: true });
       requestAnimationFrame(readFrame);
     }
-    $('start-camera').hidden = true;
+    $('start-camera').hidden = audioReady();
     $('scan-camera').hidden = true;
     $('reticle').hidden = false;
     if (!presence) {
@@ -353,15 +339,21 @@ async function startCamera() {
     const message = error.name === 'Error' ? error.message : '카메라 권한을 확인해 주세요';
     status.textContent = message;
     if (activeView === 'camera-view') notice(message, '', 'error');
-  } finally { cameraStarting = false; }
+  } finally {
+    cameraStarting = false;
+    if (video.srcObject?.active && presence) {
+      $('start-camera').hidden = audioReady();
+      $('start-camera').textContent = '안내 음성 시작';
+    }
+  }
 }
 $('start-camera').addEventListener('click', () => {
   lastGreeting = performance.now();
-  speak(greeting);
+  void announce('greeting');
   void startCamera();
 });
 $('scan-camera').addEventListener('click', () => {
-  speak(scanPrompts[mode]);
+  void announce(mode);
   void startCamera();
 });
 
@@ -370,7 +362,7 @@ $('issue-onsite').addEventListener('click', async () => {
   $('claim-qr').hidden = $('claim-link').hidden = true;
   $('claim-status').textContent = '발급 QR 준비 중';
   view('claim-view');
-  speak(issuePrompt);
+  void announce('issue');
   const version = viewVersion;
   try {
     const { image, url } = await api('tickets/issue', {});

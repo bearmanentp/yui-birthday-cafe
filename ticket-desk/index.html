@@ -3,7 +3,7 @@
   <meta charset="utf-8"><meta name="ticket-backend" content="https://geunman.tail76e6fb.ts.net:8443"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>유이 생일파티 입장 데스크</title>
   <link rel="icon" href="../assets/berry.png"><link rel="stylesheet" href="../ticket.css?v=kiosk-5">
-  <script defer src="../ticket-decoder.js"></script><script defer src="../ticket-presence.js?v=kiosk-7"></script><script defer src="../ticket-desk.js?v=kiosk-7"></script>
+  <script defer src="../ticket-decoder.js"></script><script defer src="../ticket-presence.js?v=kiosk-8"></script><script defer src="../ticket-audio.js?v=kiosk-8"></script><script defer src="../ticket-desk.js?v=kiosk-8"></script>
 </head>
 <body class="desk"><main class="desk-shell">
   <header><div class="brand"><button id="operator-controls" class="logo-button" aria-label="운영 메뉴" disabled><img class="berry" src="../assets/berry.png" alt="" draggable="false"></button><h1>유이 생일파티 입장 데스크</h1></div><button id="fullscreen" class="secondary" hidden>전체 화면 시작</button></header>
@@ -47,8 +47,7 @@
       <h2>전체 화면 해제</h2>
       <label>운영 비밀번호<input type="password" required autocomplete="current-password"></label>
       <p id="unlock-error" role="status"></p>
-      <label>한국어 안내 음성<select id="voice-choice"><option value="">기기 기본 음성</option></select></label>
-      <div class="actions"><button type="button" id="test-tone" class="secondary">기기 소리 테스트</button><button type="button" id="test-voice" class="secondary">안내 음성 테스트</button></div>
+      <button type="button" id="test-voice" class="secondary">안내 음성 테스트</button>
       <p id="voice-status" role="status"></p>
       <div class="actions"><button type="button" id="close-operator" class="secondary">취소</button><button type="submit">해제</button></div>
     </form>
