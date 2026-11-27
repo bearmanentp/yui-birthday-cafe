@@ -46,7 +46,7 @@ html:has(.screen-body),.screen-body { width:100%;height:100%;margin:0;background
 .wing-heading { display:flex;flex-direction:column;align-items:center;gap:calc(7 * var(--unit)); }
 .wing-heading span {
   display:flex;align-items:center;justify-content:space-between;width:calc(182 * var(--unit));height:calc(37 * var(--unit));
-  background:url('./assets/berry.png') center / contain no-repeat;
+  background:url('/assets/berry.png') center / contain no-repeat;
 }
 .wing-heading span::before,.wing-heading span::after {
   content:"";width:calc(68 * var(--unit));height:1px;background:#af6877;
@@ -74,8 +74,8 @@ html:has(.screen-body),.screen-body { width:100%;height:100%;margin:0;background
   background:radial-gradient(ellipse at 50% 59%,#fff8df71,transparent 68%);
 }
 .gate { position:absolute;left:0;bottom:6%;width:100%;height:91%;object-fit:contain;object-position:center bottom;pointer-events:none; }
-.set-title { position:absolute;top:24%;left:22%;width:52%;z-index:2;text-align:center;color:#843e4e; }
-.set-title h1 { margin:0;font:600 calc(90 * var(--unit))/1 Playfair,Georgia,serif;white-space:nowrap;letter-spacing:-.045em;text-shadow:0 2px #fff9e9; }
+.set-title { position:absolute;top:24%;left:17%;width:52%;z-index:2;text-align:center;color:#843e4e; }
+.set-title h1 { margin:0;font:600 calc(85 * var(--unit))/1 Playfair,Georgia,serif;white-space:nowrap;letter-spacing:-.045em;text-shadow:0 2px #fff9e9; }
 /* At 10.2 m / 5504 px, 831 px represents 154 cm. The hat occupies about 60 px above the head. */
 .yui-portrait { position:absolute;left:52%;bottom:6.5%;width:31%;height:calc(890 * var(--unit));z-index:1; }
 .pose { position:absolute;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;filter:drop-shadow(calc(8 * var(--unit)) calc(15 * var(--unit)) calc(14 * var(--unit)) #ac5f652d);transition:opacity .8s ease-in-out;transform-origin:50% 96%;animation:yui-breathe 5.7s ease-in-out infinite; }
@@ -138,3 +138,4 @@ html:has(.screen-body),.screen-body { width:100%;height:100%;margin:0;background
   .picture,.note { animation:none; }
   .note-slot { transition:none; }
 }
+
