@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcf0e7">
+  <title>유이덕력고사 운영자</title>
+  <link rel="icon" href="../../assets/berry.png">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js"></script>
+</head>
+<body class="form-page">
+  <main class="join-page">
+    <a class="back" href="../../admin.html">← 운영자 메뉴</a>
+    <header class="admin-head"><h1>유이덕력고사 운영</h1></header>
+
+    <section class="surface" id="login-panel" aria-labelledby="login-heading">
+      <h2 id="login-heading">운영자 로그인</h2>
+      <form id="login-form">
+        <label class="field">운영 비밀번호
+          <input id="password" type="password" autocomplete="current-password" autocapitalize="none" required>
+          <small>비공개 운영 시트의 설정 탭에서 확인할 수 있어요.</small>
+        </label>
+        <button class="action primary" type="submit">로그인</button>
+        <p id="login-status" class="feedback error" role="status" hidden></p>
+      </form>
+    </section>
+
+    <div id="dashboard" hidden>
+      <section class="surface" aria-labelledby="scan-heading">
+        <div class="panel-head">
+          <h2 id="scan-heading">QR 사용 처리</h2>
+          <button id="logout" class="action compact" type="button">로그아웃</button>
+        </div>
+        <div class="actions">
+          <button id="camera" class="action primary" type="button">카메라로 스캔</button>
+          <button id="select-image" class="action" type="button">QR 사진 불러오기</button>
+          <input id="qr-file" type="file" accept="image/*" hidden>
+        </div>
+        <video id="preview" playsinline muted hidden></video>
+        <p id="scan-status" class="feedback" role="status" hidden></p>
+
+        <div id="claim-result" class="claim-result" role="status" tabindex="-1" hidden>
+          <p id="claim-message"></p>
+          <p id="claim-score"></p>
+          <p id="claim-code"></p>
+        </div>
+        <form id="manual-form" class="inline-form">
+          <label class="field">확인 코드 직접 입력
+            <input id="claim-input" placeholder="YUI-…" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+          </label>
+          <button class="action" type="submit">사용 처리</button>
+        </form>
+      </section>
+
+      <section class="surface" aria-labelledby="results-heading">
+        <div class="panel-head">
+          <h2 id="results-heading">응시 점수 조회</h2>
+          <button id="refresh" type="button" class="action compact">새로고침</button>
+        </div>
+        <form id="search-form" class="inline-form">
+          <label class="field">확인 코드
+            <input id="search-input" placeholder="YUI-…" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          </label>
+          <button class="action" type="submit">조회</button>
+        </form>
+        <p id="list-status" class="status-note" role="status"></p>
+        <ul id="items" class="items"></ul>
+        <div id="pager" class="actions" hidden>
+          <button id="previous" class="action compact" type="button">이전</button>
+          <button id="next" class="action compact" type="button">다음</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

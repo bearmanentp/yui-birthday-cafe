@@ -23,18 +23,25 @@ function doPost(event) {
     } catch {
       return { ok: false, error: 'invalid' };
     }
+    if (request?.action === 'adminList' || request?.action === 'adminRedeem') {
+      return quizAdmin_(book, request);
+    }
     if (typeof request?.attempt !== 'string' || !ATTEMPT_ID.test(request.attempt)) {
       return { ok: false, error: 'invalid' };
     }
 
-    const lock = LockService.getScriptLock();
-    if (!lock.tryLock(12000)) return { ok: false, error: 'busy' };
-    try {
-      return grade_(book, request);
-    } finally {
-      lock.releaseLock();
-    }
+    return withQuizLock_(() => grade_(book, request));
   });
+}
+
+function withQuizLock_(action) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(12000)) return { ok: false, error: 'busy' };
+  try {
+    return action();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function respond_(action) {

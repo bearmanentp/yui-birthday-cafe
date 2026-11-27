@@ -1,4 +1,5 @@
-const endpoint = 'https://script.google.com/macros/s/AKfycbxnAeMtwoFNxCVexqmdnEcTpbhRmyIfx8w_5W2VzVw8E8iW-Fz6PscHiU9aH9jOC8NSMQ/exec';
+import { request, scores } from './api.js';
+
 const storageKey = 'yui-birthday-quiz-2026';
 const select = id => document.getElementById(id);
 const form = select('exam');
@@ -17,7 +18,6 @@ const messages = {
   changed: ['시험지가 바뀌었어요', '새로 불러온 문제를 확인하고 답안을 제출해 주세요.'],
   unavailable: ['시험지를 불러오지 못했어요', '잠시 뒤 다시 확인해 주세요.']
 };
-const scores = new Intl.NumberFormat('ko-KR');
 let saved = loadSaved();
 let exam;
 
@@ -39,13 +39,6 @@ function save() {
   }
 }
 
-async function request(body) {
-  const options = body ? { method: 'POST', body: JSON.stringify(body) } : {};
-  const response = await fetch(endpoint, { ...options, signal: AbortSignal.timeout(30000), cache: 'no-store' });
-  if (!response.ok) throw new Error('Quiz request failed');
-  return response.json();
-}
-
 function showNotice(title, detail = '', canRetry = false) {
   notice.hidden = false;
   form.hidden = true;
@@ -62,9 +55,41 @@ function showResult(result) {
   select('score').textContent = scores.format(result.score) + '점 / ' + scores.format(result.maximum) + '점';
   select('receipt').textContent = result.code;
   select('reward').hidden = result.score !== result.maximum;
+  showReceiptQr(result.code);
   select('result-title').focus();
 }
 
+async function showReceiptQr(code) {
+  try {
+    const { default: makeQr } = await import('./vendor/qrcode-generator.mjs');
+    const qr = makeQr(0, 'M');
+    qr.addData(code, 'Alphanumeric');
+    qr.make();
+
+    const canvas = select('receipt-qr');
+    const cell = 12;
+    const quietZone = 4;
+    const size = qr.getModuleCount();
+    canvas.width = canvas.height = (size + quietZone * 2) * cell;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#000';
+    for (let row = 0; row < size; row++) {
+      for (let column = 0; column < size; column++) {
+        if (qr.isDark(row, column)) {
+          context.fillRect((column + quietZone) * cell, (row + quietZone) * cell, cell, cell);
+        }
+      }
+    }
+    const download = select('receipt-download');
+    download.href = canvas.toDataURL('image/png');
+    download.download = '유이덕력고사-' + code + '.png';
+    select('qr-panel').hidden = false;
+  } catch {
+    select('receipt-instructions').textContent = '스태프에게 아래 확인 코드를 보여 주세요.';
+  }
+}
 function questionCard(question, index, chosen) {
   const card = document.createElement('div');
   card.className = 'question';

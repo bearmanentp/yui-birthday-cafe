@@ -53,3 +53,5 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .result .score { font-family: Gaegu, system-ui, sans-serif; font-size: clamp(2.5rem, 11vw, 4.2rem); line-height: 1.25; color: var(--berry); }
 .result .receipt { margin-top: 1.05rem; padding-top: .9rem; border-top: 1px solid var(--border); }
 .receipt strong { display: inline-block; margin-left: .3rem; font-family: ui-monospace, monospace; }
+#receipt-qr { display: block; width: min(100%, 15rem); height: auto; margin: .7rem auto .4rem; image-rendering: pixelated; }
+.download { display: inline-block; color: var(--berry); font-weight: 700; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: .7rem; }

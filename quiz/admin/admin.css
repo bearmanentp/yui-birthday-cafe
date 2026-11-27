@@ -1,0 +1,23 @@
+.join-page { width: min(100% - 1.4rem, 42rem); }
+.back { display: inline-block; padding: .35rem .15rem; font-weight: 700; }
+.admin-head { margin: .7rem 0 1.05rem; }
+.surface + .surface { margin-top: .8rem; }
+.action { min-height: 44px; }
+.inline-form { display: flex; align-items: end; gap: .55rem; margin-top: .9rem; }
+.inline-form .field { flex: 1; margin: 0; }
+.inline-form .action { flex: none; }
+#preview { display: block; width: 100%; max-height: 58vh; margin-top: .8rem; border-radius: .8rem; object-fit: cover; background: #382231; }
+.claim-result { margin-top: .8rem; padding: .9rem; border: 1px solid #e1bcc0; background: #fff4eb; border-radius: .75rem; }
+.claim-result[data-state="reward"] { border-color: #83bd98; background: #eaf8ef; color: #174f32; }
+.claim-result[data-state="used"] { border-color: #e0bb78; background: #fff4d7; color: #67461b; }
+.claim-result p { margin: 0; overflow-wrap: anywhere; }
+#claim-message { font-weight: 800; font-size: 1.08rem; }
+#claim-score { margin-top: .25rem; font-weight: 700; }
+#claim-code { margin-top: .25rem; font-size: .85rem; }
+#list-status { display: block; margin: .65rem 0 0; }
+.items { padding: 0; margin: .6rem 0 0; list-style: none; }
+.items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .6rem; align-items: center; padding: .65rem 0; border-top: 1px solid #ead5d0; }
+.items code { overflow-wrap: anywhere; }
+.items strong { text-align: right; font-size: .95rem; }
+.items small { color: var(--muted); }
+#pager { margin-top: .55rem; justify-content: flex-end; }

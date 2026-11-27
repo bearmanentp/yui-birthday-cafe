@@ -42,7 +42,12 @@
     <section id="result" class="paper result" aria-labelledby="result-title" hidden>
       <h2 id="result-title" tabindex="-1">채점 완료</h2>
       <p id="score" class="score"></p>
-      <p id="reward" hidden>만점이에요! 스태프에게 이 화면을 보여 주고 방문 특전 1묶음을 더 받아 가세요.</p>
+      <p id="reward" hidden>만점이에요! 방문 특전 1세트를 더 받을 수 있어요.</p>
+      <p id="receipt-instructions">스태프에게 아래 QR이나 확인 코드를 보여 주세요.</p>
+      <div id="qr-panel" hidden>
+        <canvas id="receipt-qr" role="img" aria-label="스태프 확인용 QR 코드"></canvas>
+        <a id="receipt-download" class="download" download>QR 이미지 저장</a>
+      </div>
       <p class="receipt">확인 코드 <strong id="receipt"></strong></p>
     </section>
   </main>
