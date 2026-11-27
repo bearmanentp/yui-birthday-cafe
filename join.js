@@ -1,12 +1,13 @@
 import { select, request, setFeedback } from './common.js';
 
 const backend = select('meta[name=submission-backend]')?.content || '';
+const appsScript = backend.startsWith('https://script.google.com/macros/s/');
 const form = select('#join-form');
 const image = form.elements.image;
 const preview = select('#preview');
 const feedback = select('#feedback');
 const directJoin = select('#direct-join');
-if (backend) select('a', directJoin).href = backend + '/join';
+if (backend && !appsScript) select('a', directJoin).href = backend + '/join';
 const success = select('#success');
 const button = select('button[type=submit]', form);
 let previewUrl;
@@ -59,10 +60,25 @@ form.addEventListener('submit', async event => {
   try {
     const data = new FormData(form);
     const file = await imageForUpload(image.files[0]);
-    if (file?.size > 12 * 1024 * 1024) throw new Error('사진 용량을 12MB 이하로 줄여 주세요.');
+    if (file?.size > (appsScript ? 5 : 12) * 1024 * 1024) throw new Error('사진 용량을 ' + (appsScript ? 5 : 12) + 'MB 이하로 줄여 주세요.');
     if (file) data.set('image', file);
     else data.delete('image');
-    await request(backend + '/api/submissions', { method: 'POST', data, signal: AbortSignal.timeout(50_000) });
+    if (appsScript) {
+      const values = Object.fromEntries(data);
+      values.image = file ? await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(new Error('사진을 읽을 수 없어요.'));
+        reader.readAsDataURL(file);
+      }) : '';
+      const response = await fetch(backend, {
+        method: 'POST', body: JSON.stringify({ ...values, action: 'submit' }), signal: AbortSignal.timeout(50_000)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || '접수를 완료하지 못했어요.');
+    } else {
+      await request(backend + '/api/submissions', { method: 'POST', data, signal: AbortSignal.timeout(50_000) });
+    }
     form.reset();
     updateType();
     updatePreview();
@@ -71,7 +87,7 @@ form.addEventListener('submit', async event => {
     success.hidden = false;
     select('h2', success).focus();
   } catch (error) {
-    if (backend && error instanceof TypeError) directJoin.hidden = false;
+    if (backend && !appsScript && error instanceof TypeError) directJoin.hidden = false;
     setFeedback(feedback, error.name === 'TimeoutError' ? '응답 시간이 길어졌어요. 연결을 확인해 주세요.' : error.message, true);
   } finally { button.disabled = false; }
 });
@@ -81,5 +97,6 @@ select('#send-again').addEventListener('click', () => {
   select('input[name=kind]:checked', form).focus();
 });
 updateType();
+
 
 
