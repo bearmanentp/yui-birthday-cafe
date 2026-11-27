@@ -6,6 +6,11 @@
   let model;
   let voice;
   const synthesis = window.speechSynthesis;
+  const buffers = new Map();
+  let audioContext;
+  let playing;
+  let voiceTimer;
+  let announcement = 0;
 
   function updateVoice() {
     const korean = synthesis.getVoices().filter(item => /^ko(?:-|$)/i.test(item.lang));
@@ -17,16 +22,85 @@
     synthesis.addEventListener('voiceschanged', updateVoice);
   }
 
-  function speak(text) {
-    if (!synthesis) return;
+  function loadClip(name) {
+    const url = libraries('assets/ticket-voice/' + name + '.wav');
+    if (!buffers.has(name)) buffers.set(name, fetch(url).then(response => {
+      if (!response.ok) throw new Error('안내 음성을 불러올 수 없어요.');
+      return response.arrayBuffer();
+    }).then(bytes => audioContext.decodeAudioData(bytes)).catch(error => {
+      buffers.delete(name);
+      throw error;
+    }));
+    return buffers.get(name);
+  }
+
+  function unlockAudio() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      audioContext ||= new AudioContext();
+      void audioContext.resume().catch(() => {});
+      void Promise.allSettled(['greeting', 'issue', 'enter', 'exit'].map(loadClip));
+    } catch { /* Audio elements are available as a fallback. */ }
+  }
+
+  async function playClip(name, version) {
+    if (audioContext) {
+      try {
+        const buffer = await loadClip(name);
+        if (version !== announcement) return;
+        if (audioContext.state === 'running') {
+          const source = audioContext.createBufferSource();
+          source.buffer = buffer;
+          source.connect(audioContext.destination);
+          source.start();
+          const stop = () => source.stop();
+          playing = stop;
+          source.onended = () => {
+            source.disconnect();
+            if (playing === stop) playing = null;
+          };
+          return;
+        }
+      } catch { /* Try an audio element if Web Audio is unavailable. */ }
+    }
+    if (version !== announcement) return;
+    const audio = new Audio(libraries('assets/ticket-voice/' + name + '.wav'));
+    playing = () => audio.pause();
+    await audio.play();
+  }
+
+  function stopVoice() {
+    announcement += 1;
+    clearTimeout(voiceTimer);
+    synthesis?.cancel();
+    playing?.();
+    playing = null;
+  }
+
+  function speak(name, text) {
+    stopVoice();
+    const version = announcement;
+    let usingClip = false;
+    const fallback = () => {
+      if (version !== announcement || usingClip) return;
+      usingClip = true;
+      clearTimeout(voiceTimer);
+      synthesis?.cancel();
+      void playClip(name, version).catch(() => {});
+    };
+    if (!synthesis || !window.SpeechSynthesisUtterance) { fallback(); return; }
     updateVoice();
-    synthesis.cancel();
+    if (!voice) { fallback(); return; }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'ko-KR';
     if (voice) utterance.voice = voice;
     utterance.rate = 0.92;
     utterance.pitch = 1.02;
-    synthesis.speak(utterance);
+    utterance.onstart = () => { if (version === announcement) clearTimeout(voiceTimer); };
+    utterance.onerror = fallback;
+    voiceTimer = setTimeout(fallback, 1800);
+    try { synthesis.speak(utterance); } catch { fallback(); }
   }
 
   function loadScript(name) {
@@ -119,5 +193,5 @@
     void check();
   }
 
-  window.ticketPresence = { monitor, speak, stopVoice: () => synthesis?.cancel() };
+  window.ticketPresence = { monitor, speak, stopVoice, unlockAudio };
 })();
