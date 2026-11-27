@@ -105,6 +105,7 @@ async function loadList(targetPage = page) {
     if (sequence !== listRequest) return;
     if (result.error === 'unauthorized') {
       lock('운영 비밀번호를 확인해 주세요.');
+      location.replace('../../admin.html?view=quiz');
       return;
     }
     if (!result.ok) throw new Error('Result lookup failed');
@@ -133,6 +134,7 @@ loginForm.addEventListener('submit', async event => {
 select('logout').addEventListener('click', () => {
   ++listRequest;
   lock();
+  location.replace('../../admin.html');
 });
 
 passwordForm.addEventListener('submit', async event => {
@@ -155,7 +157,7 @@ passwordForm.addEventListener('submit', async event => {
     if (result.ok) {
       ++listRequest;
       lock('비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.');
-      passwordInput.focus();
+      location.replace('../../admin.html?view=quiz&changed=1');
       return;
     }
     const messages = {
@@ -225,6 +227,7 @@ async function redeem(value) {
     if (dashboard.hidden) return;
     if (result.error === 'unauthorized') {
       lock('운영 비밀번호를 확인해 주세요.');
+      location.replace('../../admin.html?view=quiz');
       return;
     }
     if (result.error === 'not_found') {
@@ -300,3 +303,4 @@ manualForm.addEventListener('submit', event => {
 });
 window.addEventListener('pagehide', stopCamera);
 if (password) loadList();
+else location.replace('../../admin.html?view=quiz');

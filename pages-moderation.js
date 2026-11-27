@@ -1,4 +1,5 @@
 import { select, element, setFeedback } from './common.js';
+import { request } from './quiz/api.js';
 
 const backend = select('meta[name=moderation-backend]').content;
 const login = select('#review-login');
@@ -9,26 +10,34 @@ const list = select('#review-list');
 const next = select('#review-next');
 const previous = select('#review-prev');
 const dialog = select('#review-image');
-let token = sessionStorage.getItem('yui-moderation') || '';
+const sessionKey = 'yui-quiz-operator';
+const params = new URLSearchParams(location.search);
+const menu = select('#operator-menu');
+const loginFeedback = select('#login-feedback');
+let password = JSON.parse(sessionStorage.getItem(sessionKey) || '""') || '';
 let offset = 0;
 let busy = false;
 
-function setToken(value) {
-  token = value;
-  if (value) sessionStorage.setItem('yui-moderation', value);
-  else sessionStorage.removeItem('yui-moderation');
+function setPassword(value) {
+  password = value;
+  if (value) sessionStorage.setItem(sessionKey, JSON.stringify(value));
+  else sessionStorage.removeItem(sessionKey);
   login.hidden = Boolean(value);
+  menu.hidden = !value;
   panel.hidden = !value;
   if (!value) { offset = 0; list.replaceChildren(); }
 }
 
 async function call(action, fields = {}) {
   const response = await fetch(backend, {
-    method: 'POST', body: JSON.stringify({ ...fields, action: 'moderation-' + action, token }),
+    method: 'POST', body: JSON.stringify({ ...fields, action: 'moderation-' + action, operatorPassword: password }),
     signal: AbortSignal.timeout(40000)
   });
   const data = await response.json();
-  if (data.code === 'login') setToken('');
+  if (data.code === 'login') {
+    setPassword('');
+    setFeedback(loginFeedback, data.error, true);
+  }
   if (!response.ok || !data.ok) throw new Error(data.error || '요청을 처리하지 못했어요.');
   return data;
 }
@@ -84,19 +93,28 @@ async function load() {
 login.addEventListener('submit', event => {
   event.preventDefault();
   interact(event.submitter, async () => {
-    const data = await call('login', { password: login.elements.password.value });
-    login.reset();
-    setToken(data.token);
-    await load();
+    try {
+      const value = login.elements.password.value.trim();
+      const data = await request({ action: 'adminList', password: value, page: 0 });
+      if (!data.ok) throw new Error(data.error === 'unauthorized' ? '관리자 비밀번호를 확인해 주세요.' : '잠시 뒤 다시 시도해 주세요.');
+      login.reset();
+      setFeedback(loginFeedback, '');
+      setPassword(value);
+      if (params.get('view') === 'quiz') location.replace('./quiz/admin/');
+      else await load();
+    } catch (error) {
+      setFeedback(password ? feedback : loginFeedback, error.message, true);
+    }
   });
 });
 select('#review-logout').addEventListener('click', event => interact(event.currentTarget, async () => {
-  try { await call('logout'); } finally { setToken(''); }
+  setPassword('');
 }));
 status.addEventListener('change', () => { offset = 0; interact(status, load); });
 select('#review-refresh').addEventListener('click', event => interact(event.currentTarget, load));
 previous.addEventListener('click', () => interact(previous, async () => { offset = Math.max(0, offset - 30); await load(); }));
 next.addEventListener('click', () => interact(next, async () => { offset += 30; await load(); }));
 dialog.addEventListener('close', () => select('img', dialog).removeAttribute('src'));
-setToken(token);
-if (token) interact(select('#review-refresh'), load);
+setPassword(password);
+if (params.has('changed')) setFeedback(loginFeedback, '비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.');
+if (password) interact(select('#review-refresh'), load);

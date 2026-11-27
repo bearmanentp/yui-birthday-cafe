@@ -11,6 +11,12 @@
   <header class="site-top"><div class="wrap"><img src="./assets/logo.webp" alt="유이 생일카페"></div></header>
   <main class="join-page">
     <header class="admin-head"><h1>운영자 메뉴</h1></header>
+    <form id="review-login" class="surface" hidden>
+      <label class="field">관리자 비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="action primary" type="submit">로그인</button>
+      <p class="feedback" id="login-feedback" role="status" hidden></p>
+    </form>
+    <div id="operator-menu" hidden>
     <section class="surface">
       <h2>유이덕력고사</h2>
       <p>응시 점수를 조회하고, 참가자가 보여 주는 QR을 스캔해 사용 처리합니다.</p>
@@ -18,10 +24,6 @@
     </section>
     <section class="surface">
       <h2>사진 · 편지 검토</h2>
-      <form id="review-login" hidden>
-        <label class="field">관리자 비밀번호<input type="password" name="password" maxlength="200" autocomplete="current-password" required></label>
-        <button class="action primary" type="submit">로그인</button>
-      </form>
       <div id="review-panel" hidden>
         <div class="actions panel-head">
           <label>검토 상태 <select id="review-status"><option value="대기">승인 대기</option><option>승인</option><option>거절</option></select></label>
@@ -43,6 +45,7 @@
         <a class="action primary" href="https://geunman.tail76e6fb.ts.net:9443/admin">운영 화면 열기</a>
       </div>
     </section>
+    </div>
   </main>
 <dialog id="review-image"><form method="dialog"><button class="action compact">닫기</button></form><img alt="첨부 사진"></dialog></body>
 </html>
