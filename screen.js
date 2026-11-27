@@ -25,7 +25,18 @@ function updateWall(items, now) {
 
 let initialLetterIds;
 const initialWallTime = Date.now();
+let approvedRefreshTimer;
+let refreshingApproved = false;
+let recheckApproved = false;
+
 async function refreshApproved() {
+  if (refreshingApproved) {
+    recheckApproved = true;
+    return;
+  }
+  clearTimeout(approvedRefreshTimer);
+  refreshingApproved = true;
+  let delay = 2500;
   try {
     const result = await request(approvedFeed + '?action=approved', { signal: AbortSignal.timeout(10000) });
     if (!result.ok || !Array.isArray(result.approved)) throw new Error('Invalid approved feed');
@@ -37,9 +48,12 @@ async function refreshApproved() {
     updateWall(items, Date.now());
     select('#sound-status').textContent = '';
   } catch {
+    delay = 5000;
     select('#sound-status').textContent = '승인 목록을 불러오는 중이에요.';
   } finally {
-    setTimeout(refreshApproved, 10000);
+    refreshingApproved = false;
+    approvedRefreshTimer = setTimeout(refreshApproved, recheckApproved ? 0 : delay);
+    recheckApproved = false;
   }
 }
 
@@ -137,7 +151,15 @@ document.addEventListener('fullscreenchange', () => {
 });
 setInterval(() => { showSchedule(); renderLetters(wall, Date.now() + offset); }, 1000);
 if (staticScreen) {
-  if (approvedFeed) refreshApproved();
+  if (approvedFeed) {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const reviewChanges = new BroadcastChannel('yui-letter-review');
+      reviewChanges.addEventListener('message', event => {
+        if (event.data === 'updated') refreshApproved();
+      });
+    }
+    refreshApproved();
+  }
   request('./schedule.json').then(items => {
     schedule = items;
     showSchedule();

@@ -19,6 +19,7 @@ const loginFeedback = select('#login-feedback');
 let password = JSON.parse(sessionStorage.getItem(sessionKey) || '""') || '';
 let offset = 0;
 let busy = false;
+const reviewChanges = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('yui-letter-review') : null;
 
 if (showSchedule) {
   select('#review-section').hidden = true;
@@ -68,13 +69,6 @@ async function interact(control, action) {
   catch (error) { setFeedback(feedback, error.message, true); }
   finally { control.disabled = false; panel.inert = false; busy = false; }
 }
-function button(label, handler, primary = false) {
-  const node = element('button', primary ? 'action primary' : 'action', label);
-  node.type = 'button';
-  node.addEventListener('click', () => interact(node, handler));
-  return node;
-}
-
 async function load() {
   const result = await call('list', { status: status.value, offset });
   const letters = result.items.filter(item => item.kind === 'letter');
@@ -86,15 +80,33 @@ async function load() {
     card.append(element('div', 'meta', (item.kind === 'photo' ? '사진' : '편지') + ' · ' + item.created), element('h3', '', item.nickname));
     if (item.message) card.append(element('p', '', item.message));
     const actions = element('div', 'actions');
+    const pendingLabel = element('p', 'status-note');
+    pendingLabel.hidden = true;
     for (const decision of ['승인', '거절']) {
       if (decision === item.status) continue;
-      actions.append(button(decision === '거절' && item.status === '승인' ? '게시 내리기' : decision, async () => {
-        await call('review', { id: item.id, status: item.status, decision });
-        await load();
-        setFeedback(feedback, decision === '승인' ? '승인했어요.' : '게시하지 않도록 처리했어요.');
-      }, decision === '승인'));
+      const control = element('button', decision === '승인' ? 'action primary' : 'action',
+        decision === '거절' && item.status === '승인' ? '게시 내리기' : decision);
+      control.type = 'button';
+      control.addEventListener('click', async () => {
+        actions.inert = true;
+        pendingLabel.hidden = false;
+        pendingLabel.textContent = decision === '승인' ? '승인 중…' : '처리 중…';
+        try {
+          await call('review', { id: item.id, status: item.status, decision });
+          card.remove();
+          if (!list.children.length) {
+            list.append(element('p', 'status-note', '이 페이지의 검토가 끝났어요.'));
+          }
+          setFeedback(feedback, decision === '승인' ? '승인했어요.' : '게시하지 않도록 처리했어요.');
+          reviewChanges?.postMessage('updated');
+        } catch (error) {
+          pendingLabel.textContent = error.message;
+          actions.inert = false;
+        }
+      });
+      actions.append(control);
     }
-    card.append(actions);
+    card.append(actions, pendingLabel);
     list.append(card);
   }
   previous.hidden = offset === 0;
