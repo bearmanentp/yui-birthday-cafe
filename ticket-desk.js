@@ -12,8 +12,21 @@ const messages = {
   already_inside: '이미 입장했어요', already_outside: '이미 퇴장했어요', not_entered: '입장 기록을 확인해 주세요'
 };
 let mode = 'enter';
-let activeView = 'camera-view';
+const { monitor, speak, stopVoice } = window.ticketPresence;
+const greeting = '안녕하십니까? 무엇을 도와드릴까요?';
+const issuePrompt = '이 주소로 발급을 휴대폰을 통해 하여 주세요.';
+const scanPrompts = {
+  enter: '유이 생일 파티 방문을 환영합니다. 키오스크 QR 인식기에 미리 발급하신 입장권 QR을 보여주시거나 입장권 코드를 입력하여 주세요.',
+  exit: '유이 생일 파티에 방문해 주셔서 감사합니다. 퇴장 처리를 위해 키오스크 QR 인식기에 입장권 QR을 보여주시거나 입장권 코드를 입력하여 주세요.'
+};
+let activeView = 'home';
+let viewVersion = 0;
 let processing = false;
+let cameraStarting = false;
+let cameraVersion = 0;
+let presence;
+let claimTimer;
+let lastInteraction = performance.now();
 let lastFrame = 0;
 let lastRead = '';
 let lastReadAt = 0;
@@ -48,24 +61,54 @@ async function api(path, body) {
 }
 
 function view(id) {
+  clearInterval(claimTimer);
+  viewVersion += 1;
   activeView = id;
+  $('home').hidden = id !== 'home';
+  $('scan-view').hidden = !['camera-view', 'keypad'].includes(id);
   for (const panel of ['camera-view', 'claim-view', 'keypad']) $(panel).hidden = panel !== id;
+  if (id === 'home') number.value = '';
   if (id === 'keypad') number.focus({ preventScroll: true });
 }
 
+function home() {
+  stopVoice();
+  view('home');
+}
+
+function wake() {
+  $('standby').hidden = true;
+  $('station').inert = false;
+  speak(greeting);
+}
+
+$('station').addEventListener('pointerdown', () => { lastInteraction = performance.now(); });
+$('station').addEventListener('keydown', () => { lastInteraction = performance.now(); });
+$('standby').addEventListener('click', () => { lastInteraction = performance.now(); });
+$('standby').addEventListener('click', wake);
+
 function setMode(next) {
   mode = next;
-  for (const id of ['enter', 'exit']) $(id).setAttribute('aria-pressed', String(id === next));
+  $('scan-title').textContent = next === 'enter' ? '입장 · 재입장' : '퇴장';
   notice(next === 'enter' ? '입장 QR을 보여 주세요' : '퇴장 QR을 보여 주세요');
+  view('camera-view');
+  speak(scanPrompts[next]);
 }
 for (const id of ['enter', 'exit']) $(id).addEventListener('click', () => setMode(id));
 
 function showLogin() {
   if (backend) sessionStorage.removeItem(authKey);
   token = null;
+  cameraVersion += 1;
+  presence?.abort();
+  presence = null;
   video.srcObject?.getTracks().forEach(track => track.stop());
   video.srcObject = null;
+  home();
+  $('standby').hidden = true;
+  $('station').inert = false;
   $('start-camera').hidden = false;
+  $('scan-camera').hidden = false;
   $('reticle').hidden = true;
   $('station').hidden = $('footer').hidden = true;
   login.hidden = false;
@@ -87,8 +130,7 @@ async function refreshSync() {
 function showStation() {
   login.hidden = true;
   $('station').hidden = $('footer').hidden = false;
-  view('camera-view');
-  setMode('enter');
+  view('home');
   void refreshSync();
   syncTimer = setInterval(refreshSync, 4000);
 }
@@ -118,8 +160,10 @@ document.addEventListener('fullscreenchange', () => { $('fullscreen').textConten
 async function scan(value) {
   if (processing) return false;
   processing = true;
+  const version = viewVersion;
   try {
     const result = await api('tickets/scan', { value, mode });
+    if (version !== viewVersion) return false;
     notice(messages[result.action], result.code, ['enter', 'reenter', 'exit'].includes(result.action) ? 'success' : '');
     return true;
   } catch (error) {
@@ -132,6 +176,7 @@ async function scan(value) {
 function readFrame(now) {
   if (!video.srcObject?.active) return;
   requestAnimationFrame(readFrame);
+  if (now - lastReadAt > 800) lastRead = '';
   if (activeView !== 'camera-view' || processing || video.readyState < 2 || now - lastFrame < 160) return;
   lastFrame = now;
   const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
@@ -140,44 +185,112 @@ function readFrame(now) {
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
   const decoded = window.jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' })?.data;
-  if (!decoded || !/^YUI-TICKET:[a-f0-9]{64}$/.test(decoded)) {
-    if (now - lastReadAt > 800) lastRead = '';
-    return;
-  }
+  if (!decoded || !/^YUI-TICKET:[a-f0-9]{64}$/.test(decoded)) return;
   lastReadAt = now;
   if (decoded === lastRead) return;
   lastRead = decoded;
   void scan(decoded);
 }
-$('start-camera').addEventListener('click', async () => {
-  $('start-camera').disabled = true;
+async function startCamera() {
+  if (cameraStarting) return;
+  cameraStarting = true;
+  const version = cameraVersion;
+  const status = $('home-status');
+  function detectionError() {
+    presence?.abort();
+    presence = null;
+    const message = '사람 감지를 시작할 수 없어요. 카메라 · 음성 시작을 다시 눌러 주세요.';
+    status.textContent = message;
+    $('start-camera').hidden = false;
+    if (!$('standby').hidden) {
+      $('standby').hidden = true;
+      $('station').inert = false;
+    }
+  }
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('카메라를 쓰려면 HTTPS로 열어 주세요');
-    video.srcObject = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false
-    });
+    if (!video.srcObject?.active) {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false
+      });
+      if (version !== cameraVersion) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      video.srcObject = stream;
+      const [track] = stream.getVideoTracks();
+      track.addEventListener('ended', () => {
+        if (video.srcObject !== stream) return;
+        detectionError();
+        $('scan-camera').hidden = false;
+        $('reticle').hidden = true;
+      }, { once: true });
+      requestAnimationFrame(readFrame);
+    }
     $('start-camera').hidden = true;
+    $('scan-camera').hidden = true;
     $('reticle').hidden = false;
-    requestAnimationFrame(readFrame);
-  } catch (error) { notice(error.name === 'Error' ? error.message : '카메라 권한을 확인해 주세요', '', 'error'); }
-  finally { $('start-camera').disabled = false; }
-});
+    if (!presence) {
+      presence = new AbortController();
+      const { signal } = presence;
+      status.textContent = '사람 감지 준비 중';
+      await monitor(video, signal, {
+        getLastInteraction: () => lastInteraction,
+        onArrival() {
+          if (activeView === 'home') wake();
+        },
+        onIdle() {
+          if (processing) return false;
+          home();
+          $('standby').hidden = false;
+          $('station').inert = true;
+          return true;
+        },
+        onError: detectionError
+      }).catch(() => { if (!signal.aborted) detectionError(); });
+      if (!signal.aborted) status.textContent = '';
+    }
+  } catch (error) {
+    const message = error.name === 'Error' ? error.message : '카메라 권한을 확인해 주세요';
+    status.textContent = message;
+    if (activeView === 'camera-view') notice(message, '', 'error');
+  } finally { cameraStarting = false; }
+}
+for (const id of ['start-camera', 'scan-camera']) $(id).addEventListener('click', startCamera);
 
 $('issue-onsite').addEventListener('click', async () => {
-  const button = $('issue-onsite');
-  button.disabled = true;
+  stopVoice();
+  $('claim-qr').hidden = $('claim-link').hidden = true;
+  $('claim-status').textContent = '발급 QR 준비 중';
+  view('claim-view');
+  const version = viewVersion;
   try {
-    const { image } = await api('tickets/issue', {});
-    $('claim-qr').src = image;
-    view('claim-view');
+    const { image, url } = await api('tickets/issue', {});
+    if (version !== viewVersion) return;
+    const qr = $('claim-qr');
+    qr.src = image;
+    await qr.decode();
+    if (version !== viewVersion) return;
+    const address = $('claim-link');
+    address.href = url;
+    address.textContent = url;
+    qr.hidden = address.hidden = false;
+    speak(issuePrompt);
+    $('claim-status').textContent = '';
+    const deadline = Date.now() + 15_000;
+    claimTimer = setInterval(() => {
+      const remaining = Math.ceil((deadline - Date.now()) / 1000);
+      if (remaining <= 0) home();
+      else if (remaining <= 10) $('claim-status').textContent = remaining + '초 후 처음 화면';
+    }, 200);
   } catch (error) {
     if (error.status === 401) showLogin();
-    notice(error.message, '', 'error');
-  } finally { button.disabled = false; }
+    if (version === viewVersion) $('claim-status').textContent = error.status ? error.message : '발급 화면을 열 수 없어요.';
+  }
 });
 $('open-keypad').addEventListener('click', () => view('keypad'));
 $('back-keypad').addEventListener('click', () => view('camera-view'));
-$('back-claim').addEventListener('click', () => view('camera-view'));
+for (const id of ['back-claim', 'back-scan']) $(id).addEventListener('click', home);
 for (const key of '0123456789ABCDEF'.split('').concat('erase')) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -210,6 +323,6 @@ if (backend) $('history').addEventListener('click', async event => {
     link.download = 'yui-ticket-history.csv';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch { notice('기록을 내려받을 수 없어요', '', 'error'); }
+  } catch { $('sync').textContent = '기록을 내려받을 수 없어요'; }
 });
 void api('session').then(showStation, showLogin);

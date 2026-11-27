@@ -1,27 +1,44 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="ticket-backend" content="https://geunman.tail76e6fb.ts.net:8443"><meta name="viewport" content="width=device-width, initial-scale=1"><title>유이 생일파티 입장 데스크</title><link rel="stylesheet" href="../ticket.css"><script defer src="../ticket-decoder.js"></script><script defer src="../ticket-desk.js"></script></head>
+<html lang="ko"><head>
+  <meta charset="utf-8"><meta name="ticket-backend" content="https://geunman.tail76e6fb.ts.net:8443"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>유이 생일파티 입장 데스크</title>
+  <link rel="icon" href="../assets/berry.png"><link rel="stylesheet" href="../ticket.css?v=kiosk-1">
+  <script defer src="../ticket-decoder.js"></script><script defer src="../ticket-presence.js?v=kiosk-1"></script><script defer src="../ticket-desk.js?v=kiosk-1"></script>
+</head>
 <body class="desk"><main class="desk-shell">
   <header><div class="brand"><img class="berry" src="../assets/berry.png" alt=""><h1>유이 생일파티 입장 데스크</h1></div><button id="fullscreen" class="secondary">전체 화면</button></header>
   <form id="login"><label>운영 비밀번호<input type="password" required autocomplete="current-password"></label><button>로그인</button><p id="login-error" role="status"></p></form>
   <section id="station" hidden>
-    <div class="desk-view">
-      <div id="camera-view" class="viewport">
-        <video id="camera" autoplay muted playsinline></video><div id="reticle" hidden></div><button id="start-camera">카메라 켜기</button>
+    <section id="home" class="viewport" aria-label="처음 화면">
+      <div class="home-intro"><img class="kiosk-illustration" src="../assets/mini.webp" alt=""><h2>무엇을 도와드릴까요?</h2></div>
+      <div class="choices"><button id="issue-onsite">발급</button><button id="enter">입장</button><button id="exit">퇴장</button></div>
+      <div class="home-tools"><button id="start-camera" class="secondary">카메라 · 음성 시작</button><p id="home-status" role="status"></p></div>
+    </section>
+    <section id="claim-view" class="viewport" hidden>
+      <p>이 주소로 발급을 휴대폰을 통해 하여 주세요.</p>
+      <img id="claim-qr" alt="현장 발급 QR" hidden>
+      <a id="claim-link" target="_blank" rel="noopener noreferrer" hidden></a>
+      <p id="claim-status" role="status"></p>
+      <button id="back-claim" class="secondary">돌아가기</button>
+    </section>
+    <section id="scan-view" hidden>
+      <div class="desk-view">
+        <div id="camera-view" class="viewport">
+          <video id="camera" autoplay muted playsinline></video><div id="reticle" hidden></div><button id="scan-camera" class="secondary">카메라 켜기</button>
+        </div>
+        <form id="keypad" class="viewport" hidden>
+          <label class="number">YUI-<input id="number" aria-label="입장권 번호의 마지막 10자리" inputmode="none" autocomplete="off" spellcheck="false" maxlength="10" pattern="[0-9A-F]{10}" required></label>
+          <div id="keys"></div>
+          <div class="key-actions"><button type="button" id="back-keypad" class="secondary">카메라</button><button id="submit-number">처리</button></div>
+        </form>
       </div>
-      <div id="claim-view" class="viewport" hidden>
-        <p>휴대폰으로 QR을 찍어 입장권을 받아 주세요</p><img id="claim-qr" alt="현장 발급 QR"><button id="back-claim" class="secondary">닫기</button>
-      </div>
-      <form id="keypad" class="viewport" hidden>
-        <label class="number">YUI-<input id="number" aria-label="입장권 번호의 마지막 10자리" inputmode="none" autocomplete="off" spellcheck="false" maxlength="10" pattern="[0-9A-F]{10}" required></label>
-        <div id="keys"></div>
-        <div class="key-actions"><button type="button" id="back-keypad" class="secondary">닫기</button><button id="submit-number">처리</button></div>
-      </form>
-    </div>
-    <aside>
-      <div class="modes"><button id="enter" aria-pressed="true">입장 · 재입장</button><button id="exit" aria-pressed="false">퇴장</button></div>
-      <div id="result" role="status" aria-live="polite"></div>
-      <div class="actions"><button id="issue-onsite" class="secondary">현장 발급</button><button id="open-keypad" class="secondary">번호 입력</button></div>
-    </aside>
+      <aside>
+        <h2 id="scan-title"></h2>
+        <div id="result" role="status" aria-live="polite"></div>
+        <div class="actions"><button id="back-scan" class="secondary">돌아가기</button><button id="open-keypad" class="secondary">번호 입력</button></div>
+      </aside>
+    </section>
   </section>
   <footer id="footer" hidden><span id="sync" role="status"></span><a id="history" href="https://geunman.tail76e6fb.ts.net:8443/api/ticket-desk/history.csv">기록 CSV</a></footer>
+  <button id="standby" type="button" aria-label="대기 화면 깨우기" hidden></button>
 </main></body></html>
