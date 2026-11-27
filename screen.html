@@ -10,7 +10,7 @@
   <link rel="preload" as="image" href="./assets/yui-0.webp">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./screen.css">
-  <script type="module" src="./screen.js?v=f27eb78e4d50"></script>
+  <script type="module" src="./screen.js?v=a5a4dd5603b1"></script>
 </head>
 <body class="screen-body">
   <main class="stage" aria-label="유이 생일카페 포토존">
@@ -22,14 +22,10 @@
       <div class="panel-lines right"></div>
       <i class="twinkle star-left">✧</i><i class="twinkle star-right">✧</i><i class="twinkle star-center">✦</i>
     </div>
-    <section class="wing photos" aria-label="스크린 갤러리">
-      <header class="wing-heading">
-        <span aria-hidden="true"></span>
-        <h2>스크린 갤러리</h2>
-      </header>
-      <div class="gallery" id="gallery"><div class="gallery-slide">
-        <figure class="picture art"><img src="./assets/yui-2.webp" alt="딸기 파티에 초대하는 유이"></figure>
-        <figure class="picture art alternate"><img src="./assets/mini-guitar.webp" alt="기타를 연주하는 꼬마 유이"></figure></div>
+    <section class="wing letters letters-left" aria-label="유이에게 온 편지">
+      <header class="wing-heading"><span aria-hidden="true"></span><h2>유이에게 온 편지</h2></header>
+      <div class="letter-wall" id="letters-left">
+        <div class="letter-empty"><img src="./assets/mini-guitar.webp" alt=""><p>유이에게<br>마음을 전해 주세요!</p></div>
       </div>
     </section>
     <section class="photo-set" aria-label="유이와 함께 사진 찍는 자리">
@@ -57,7 +53,7 @@
       <span id="announcement-tag"></span><span id="announcement-title"></span><span id="announcement-time"></span>
     </div>
     <a class="join-qr" id="join-link" href="./" target="_blank" rel="noopener">
-      <div><b>사진 · 편지 남기기</b><span>카메라로 QR을 찍어 주세요</span></div>
+      <div><b>편지 남기기</b><span>카메라로 QR을 찍어 주세요</span></div>
       <img id="qr" src="./assets/participation-qr.png" alt="참여 페이지 QR 코드" width="480" height="480">
     </a>
     <div id="youtube-shell" hidden><div id="youtube-player"></div></div>

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8"><meta name="submission-backend" content="https://script.google.com/macros/s/AKfycbxdk5DCcb-c4bC8-s6U4EgpjI4BTRHWDue6aZZKKhxhOkzoL5Xg4xFIxIEVP4LXbmcxDQ/exec"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fcf0e7">
-  <title>사진과 편지 남기기 · 유이 생일카페</title>
+  <title>편지 남기기 · 유이 생일카페</title>
   <link rel="icon" href="./assets/berry.png"><link rel="stylesheet" href="./style.css"><script type="module" src="./join.js"></script>
 </head>
 <body class="form-page">
@@ -14,22 +14,13 @@
         <p class="hero-detail">운영진 확인 후 현장 스크린에 올라가요.</p>
       </div>
     </section>
-    <section class="surface" aria-label="사진 또는 편지 보내기">
+    <section class="surface" aria-label="편지 보내기">
       <form id="join-form">
-        <fieldset><legend>무엇을 보낼까요?</legend>
-          <div class="switches">
-            <label><input type="radio" name="kind" value="photo" checked><span>사진 올리기</span></label>
-            <label><input type="radio" name="kind" value="letter"><span>편지 쓰기</span></label>
-          </div>
-        </fieldset>
+        <input type="hidden" name="kind" value="letter">
         <label class="field">닉네임<input name="nickname" maxlength="24" placeholder="비워 두면 익명으로 표시돼요"></label>
-        <label class="field" id="message-field" hidden>유이에게 남길 편지
-          <textarea name="message" maxlength="400" rows="5" placeholder="유이야, 생일 축하해!"></textarea><small>최대 400자. 긴 편지는 스크린에 일부가 표시될 수 있어요.</small>
+        <label class="field" id="message-field">유이에게 남길 편지
+          <textarea name="message" required maxlength="400" rows="5" placeholder="유이야, 생일 축하해!"></textarea><small>최대 400자. 긴 편지는 스크린에 일부가 표시될 수 있어요.</small>
         </label>
-        <label class="field"><span id="file-label">유이 또는 케이온 사진</span>
-          <input type="file" name="image" accept="image/*" required><small>이미지 1장 · 최대 5MB</small>
-        </label>
-        <img class="image-preview" id="preview" alt="첨부 이미지 미리보기" hidden>
         <label class="consent"><input type="checkbox" name="consent" value="yes" required> 닉네임과 내가 보낸 내용이 승인 뒤 현장 스크린에 공개되는 데 동의해요.</label>
         <button class="action primary wide" type="submit">보내기</button>
         <p class="feedback" id="feedback" role="status" hidden></p><p id="direct-join" hidden><a>참여 서버에서 열기</a></p>
@@ -44,5 +35,6 @@
   </main>
 </body>
 </html>
+
 
 

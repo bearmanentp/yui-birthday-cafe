@@ -1,6 +1,6 @@
 import { select, request, seoulTime } from './common.js';
 import { ScreenAudio } from './screen-audio.js';
-import { renderGallery, renderLetters } from './screen-wall.js?v=f27eb78e4d50';
+import { renderLetters } from './screen-wall.js?v=a5a4dd5603b1';
 
 const approvedFeed = select('meta[name=approved-feed]')?.content;
 const staticScreen = Boolean(select('meta[name=static-screen]'));
@@ -19,10 +19,7 @@ const announced = new Set(JSON.parse(sessionStorage.getItem('yui-announced') || 
 const demo = new URLSearchParams(location.search).get('demo') === '1';
 
 function updateWall(items, now) {
-  const before = wall.filter(item => item.kind === 'photo').map(item => item.id).join('/');
-  wall = items;
-  const after = wall.filter(item => item.kind === 'photo').map(item => item.id).join('/');
-  void renderGallery(wall, { reset: before !== after });
+  wall = items.filter(item => item.kind === 'letter');
   renderLetters(wall, now);
 }
 
@@ -36,7 +33,6 @@ async function refreshApproved() {
     const items = result.approved.map(item => ({
       ...item,
       published: initialLetterIds.has(item.id) ? Math.max(item.published, initialWallTime) : item.published,
-      ...(item.image === 'drive' ? { loadImage: () => loadApprovedPhoto(item.id) } : {})
     }));
     updateWall(items, Date.now());
     select('#sound-status').textContent = '';
@@ -45,22 +41,6 @@ async function refreshApproved() {
   } finally {
     setTimeout(refreshApproved, 10000);
   }
-}
-
-const approvedImages = new Map();
-function loadApprovedPhoto(id) {
-  if (!approvedImages.has(id)) {
-    const pending = request(approvedFeed + '?action=image&id=' + encodeURIComponent(id), { signal: AbortSignal.timeout(12000) })
-      .then(result => {
-        if (!result.ok || !['image/jpeg', 'image/png', 'image/webp'].includes(result.type)) throw new Error('Invalid approved image');
-        return 'data:' + result.type + ';base64,' + result.image;
-      }).catch(error => {
-        approvedImages.delete(id);
-        throw error;
-      });
-    approvedImages.set(id, pending);
-  }
-  return approvedImages.get(id);
 }
 
 async function refresh() {
@@ -155,7 +135,6 @@ document.addEventListener('fullscreenchange', () => {
   select('#full').textContent = document.fullscreenElement ? '전체 화면 종료' : '전체 화면';
   if (document.fullscreenElement) document.activeElement?.blur();
 });
-setInterval(() => void renderGallery(wall, { advance: true }), 12_000);
 setInterval(() => { showSchedule(); renderLetters(wall, Date.now() + offset); }, 1000);
 if (staticScreen) {
   if (approvedFeed) refreshApproved();
