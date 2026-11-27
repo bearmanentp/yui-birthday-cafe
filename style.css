@@ -90,3 +90,4 @@ dialog::backdrop { background:#24161cc9; }
 dialog img { display:block;max-width:100%;max-height:75vh;margin:.35rem auto; }
 @media (max-width:690px) { .split,.time-grid { grid-template-columns:1fr; }.admin-head{align-items:start;}.join-hero{min-height:205px;} }
 .sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }.image-button { display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in; }.day-heading { margin:.4rem 0 0;color:#833e54;font-size:1rem; }#review-paging { justify-content:center;margin-top:1rem; }#review-status { background:#fff8ec;color:#653648;border:1px solid #d5a7b1;border-radius:8px;padding:.4rem; }
+.broadcast-cues { margin-block-start:.75rem; }
