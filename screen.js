@@ -1,6 +1,6 @@
 import { select, request, seoulTime } from './common.js';
 import { ScreenAudio } from './screen-audio.js';
-import { renderGallery, renderLetters } from './screen-wall.js';
+import { renderGallery, renderLetters } from './screen-wall.js?v=f27eb78e4d50';
 
 const approvedFeed = select('meta[name=approved-feed]')?.content;
 const staticScreen = Boolean(select('meta[name=static-screen]'));
