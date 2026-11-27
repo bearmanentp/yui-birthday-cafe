@@ -36,7 +36,7 @@ let lastInteraction = performance.now();
 let lastFrame = 0;
 let lastRead = '';
 let lastReadAt = 0;
-let syncTimer;
+let lastGreeting = -Infinity;
 
 function notice(title, detail = '', kind = '') {
   const primary = document.createElement('strong');
@@ -86,7 +86,10 @@ function home() {
 function wake() {
   $('standby').hidden = true;
   updateFullscreen();
-  if ($('resume').hidden && !$('operator-dialog').open) speak(greeting);
+  if ($('resume').hidden && !$('operator-dialog').open && performance.now() - lastGreeting > 4000) {
+    lastGreeting = performance.now();
+    speak(greeting);
+  }
 }
 
 $('station').addEventListener('pointerdown', () => { lastInteraction = performance.now(); });
@@ -119,34 +122,19 @@ function showLogin() {
   $('start-camera').hidden = false;
   $('scan-camera').hidden = false;
   $('reticle').hidden = true;
-  $('station').hidden = $('footer').hidden = true;
+  $('station').hidden = true;
   login.hidden = false;
-  clearInterval(syncTimer);
   updateFullscreen();
-}
-
-async function refreshSync() {
-  try {
-    const { connected, delayed, pending } = await api('tickets/sync');
-    $('sync').textContent = !connected ? '시트 미연결 · PC에 저장' :
-      delayed ? '시트 연결 재시도 · 대기 ' + pending + '건' :
-      pending ? '시트 전송 대기 ' + pending + '건' : '구글 시트 동기화 완료';
-  } catch (error) {
-    if (error.status === 401) showLogin();
-    else $('sync').textContent = '서버 연결을 확인해 주세요';
-  }
 }
 
 function showStation() {
   stationReady = true;
   restoringSession = false;
   login.hidden = true;
-  $('station').hidden = $('footer').hidden = false;
+  $('station').hidden = false;
   view('home');
   updateFullscreen();
   if (sessionStorage.getItem(cameraKey) === '1') void startCamera();
-  void refreshSync();
-  syncTimer = setInterval(refreshSync, 4000);
 }
 
 function saveToken(result) {
@@ -193,7 +181,11 @@ async function enterFullscreen() {
 $('fullscreen').addEventListener('click', enterFullscreen);
 $('resume-fullscreen').addEventListener('click', () => {
   if (restoringSession) void restoreSession();
-  else void enterFullscreen();
+  else {
+    void enterFullscreen();
+    lastGreeting = performance.now();
+    speak(greeting);
+  }
 });
 document.addEventListener('fullscreenchange', updateFullscreen);
 
@@ -217,6 +209,7 @@ logo.addEventListener('keydown', event => {
 });
 logo.addEventListener('keyup', clearHold);
 $('close-operator').addEventListener('click', () => $('operator-dialog').close());
+$('test-voice').addEventListener('click', () => speak(greeting));
 $('operator-unlock').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -339,13 +332,22 @@ async function startCamera() {
     if (activeView === 'camera-view') notice(message, '', 'error');
   } finally { cameraStarting = false; }
 }
-for (const id of ['start-camera', 'scan-camera']) $(id).addEventListener('click', startCamera);
+$('start-camera').addEventListener('click', () => {
+  lastGreeting = performance.now();
+  speak(greeting);
+  void startCamera();
+});
+$('scan-camera').addEventListener('click', () => {
+  speak(scanPrompts[mode]);
+  void startCamera();
+});
 
 $('issue-onsite').addEventListener('click', async () => {
   stopVoice();
   $('claim-qr').hidden = $('claim-link').hidden = true;
   $('claim-status').textContent = '발급 QR 준비 중';
   view('claim-view');
+  speak(issuePrompt);
   const version = viewVersion;
   try {
     const { image, url } = await api('tickets/issue', {});
@@ -357,7 +359,6 @@ $('issue-onsite').addEventListener('click', async () => {
     const address = $('claim-link');
     address.textContent = url;
     qr.hidden = address.hidden = false;
-    speak(issuePrompt);
     $('claim-status').textContent = '';
     const deadline = Date.now() + 15_000;
     claimTimer = setInterval(() => {

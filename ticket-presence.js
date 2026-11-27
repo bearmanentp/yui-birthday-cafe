@@ -5,12 +5,17 @@
   const absenceMs = 4_000;
   let model;
   let currentUtterance;
+  let startTimer;
+  let voiceRequest = 0;
   const synthesis = window.speechSynthesis;
   const isWhale = /\bWhale\b/i.test(navigator.userAgent);
 
   function stopVoice() {
+    voiceRequest += 1;
+    clearTimeout(startTimer);
+    const wasActive = Boolean(currentUtterance);
     currentUtterance = null;
-    synthesis?.cancel();
+    if (wasActive) synthesis.cancel();
   }
 
   function speak(text) {
@@ -27,23 +32,60 @@
     const preferred = isWhale
       ? korean.find(voice => /whale|naver|웨일|네이버/i.test(voice.name))
       : korean.find(voice => /google/i.test(voice.name));
-    const utterance = new SpeechSynthesisUtterance(text);
-    const voice = preferred || korean.find(voice => voice.default) || korean[0];
-    utterance.lang = 'ko-KR';
-    if (voice) utterance.voice = voice;
-    utterance.rate = 0.92;
-    utterance.pitch = 1.02;
-    utterance.onstart = () => {
-      if (currentUtterance === utterance) status.textContent = '';
-    };
-    utterance.onerror = event => {
-      if (currentUtterance === utterance && !['canceled', 'interrupted'].includes(event.error)) {
+    const defaultVoice = korean.find(voice => voice.default) || korean[0];
+    const voices = [...new Set([preferred, defaultVoice, korean.find(voice => voice.localService), korean[0]].filter(Boolean)), null];
+    const request = voiceRequest;
+
+    function tryVoice(index) {
+      if (request !== voiceRequest) return;
+      if (index >= voices.length) {
+        currentUtterance = null;
         status.textContent = unavailable;
+        return;
       }
-    };
-    currentUtterance = utterance;
-    try { synthesis.speak(utterance); }
-    catch { status.textContent = unavailable; }
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voice = voices[index];
+      utterance.lang = voice?.lang.replace('_', '-') || 'ko-KR';
+      if (voice) utterance.voice = voice;
+      utterance.rate = 0.92;
+      utterance.pitch = 1.02;
+      let startedAt;
+      const retry = () => {
+        if (currentUtterance !== utterance) return;
+        clearTimeout(startTimer);
+        currentUtterance = null;
+        synthesis.cancel();
+        tryVoice(index + 1);
+      };
+      utterance.onstart = () => {
+        if (currentUtterance !== utterance) return;
+        clearTimeout(startTimer);
+        startedAt = performance.now();
+      };
+      utterance.onend = () => {
+        if (currentUtterance !== utterance) return;
+        clearTimeout(startTimer);
+        if (startedAt === undefined || performance.now() - startedAt < 250) retry();
+        else currentUtterance = null;
+      };
+      utterance.onerror = event => {
+        if (event.error === 'not-allowed' && currentUtterance === utterance) {
+          clearTimeout(startTimer);
+          currentUtterance = null;
+          status.textContent = '화면을 눌러 안내 음성을 다시 테스트해 주세요.';
+          return;
+        }
+        retry();
+      };
+      currentUtterance = utterance;
+      startTimer = setTimeout(retry, 2400);
+      try {
+        if (synthesis.paused) synthesis.resume();
+        synthesis.speak(utterance);
+      } catch { retry(); }
+    }
+
+    tryVoice(0);
   }
 
 
