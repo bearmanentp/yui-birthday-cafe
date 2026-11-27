@@ -2,13 +2,14 @@
 <html lang="ko"><head>
   <meta charset="utf-8"><meta name="ticket-backend" content="https://geunman.tail76e6fb.ts.net:8443"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>유이 생일파티 입장 데스크</title>
-  <link rel="icon" href="../assets/berry.png"><link rel="stylesheet" href="../ticket.css?v=kiosk-1">
-  <script defer src="../ticket-decoder.js"></script><script defer src="../ticket-presence.js?v=kiosk-1"></script><script defer src="../ticket-desk.js?v=kiosk-1"></script>
+  <link rel="icon" href="../assets/berry.png"><link rel="stylesheet" href="../ticket.css?v=kiosk-2">
+  <script defer src="../ticket-decoder.js"></script><script defer src="../ticket-presence.js?v=kiosk-1"></script><script defer src="../ticket-desk.js?v=kiosk-2"></script>
 </head>
 <body class="desk"><main class="desk-shell">
   <header><div class="brand"><img class="berry" src="../assets/berry.png" alt=""><h1>유이 생일파티 입장 데스크</h1></div><button id="fullscreen" class="secondary">전체 화면</button></header>
   <form id="login"><label>운영 비밀번호<input type="password" required autocomplete="current-password"></label><button>로그인</button><p id="login-error" role="status"></p></form>
   <section id="station" hidden>
+    <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
     <section id="home" class="viewport" aria-label="처음 화면">
       <div class="home-intro"><img class="kiosk-illustration" src="../assets/mini.webp" alt=""><h2>무엇을 도와드릴까요?</h2></div>
       <div class="choices"><button id="issue-onsite">발급</button><button id="enter">입장</button><button id="exit">퇴장</button></div>
@@ -24,7 +25,7 @@
     <section id="scan-view" hidden>
       <div class="desk-view">
         <div id="camera-view" class="viewport">
-          <video id="camera" autoplay muted playsinline></video><div id="reticle" hidden></div><button id="scan-camera" class="secondary">카메라 켜기</button>
+          <div id="reticle" hidden></div><button id="scan-camera" class="secondary">카메라 켜기</button>
         </div>
         <form id="keypad" class="viewport" hidden>
           <label class="number">YUI-<input id="number" aria-label="입장권 번호의 마지막 10자리" inputmode="none" autocomplete="off" spellcheck="false" maxlength="10" pattern="[0-9A-F]{10}" required></label>

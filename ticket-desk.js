@@ -64,6 +64,7 @@ function view(id) {
   clearInterval(claimTimer);
   viewVersion += 1;
   activeView = id;
+  $('station').dataset.view = id;
   $('home').hidden = id !== 'home';
   $('scan-view').hidden = !['camera-view', 'keypad'].includes(id);
   for (const panel of ['camera-view', 'claim-view', 'keypad']) $(panel).hidden = panel !== id;
