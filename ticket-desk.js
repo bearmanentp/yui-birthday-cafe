@@ -18,7 +18,7 @@ const messages = {
   already_inside: '이미 입장했어요', already_outside: '이미 퇴장했어요', not_entered: '입장 기록을 확인해 주세요'
 };
 let mode = 'enter';
-const { monitor, speak, stopVoice } = window.ticketPresence;
+const { monitor, refreshVoices, speak, stopVoice } = window.ticketPresence;
 const greeting = '안녕하십니까? 무엇을 도와드릴까요?';
 const issuePrompt = '이 주소로 발급을 휴대폰을 통해 하여 주세요.';
 const scanPrompts = {
@@ -195,6 +195,7 @@ function openOperator() {
   stopVoice();
   $('unlock-error').textContent = '';
   $('operator-unlock').reset();
+  refreshVoices();
   $('operator-dialog').showModal();
 }
 function startHold() {
@@ -209,7 +210,29 @@ logo.addEventListener('keydown', event => {
 });
 logo.addEventListener('keyup', clearHold);
 $('close-operator').addEventListener('click', () => $('operator-dialog').close());
-$('test-voice').addEventListener('click', () => speak(greeting));
+$('test-voice').addEventListener('click', () => speak(greeting, true));
+$('test-tone').addEventListener('click', async () => {
+  stopVoice();
+  const status = $('voice-status');
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) { status.textContent = '이 브라우저에서 기기 소리를 테스트할 수 없어요.'; return; }
+  const audio = new Context();
+  try {
+    await audio.resume();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    gain.gain.value = 0.16;
+    osc.frequency.value = 660;
+    osc.connect(gain).connect(audio.destination);
+    osc.onended = () => { void audio.close(); };
+    osc.start();
+    osc.stop(audio.currentTime + 0.35);
+    status.textContent = '테스트음을 재생했어요.';
+  } catch {
+    void audio.close();
+    status.textContent = '기기 소리를 재생할 수 없어요.';
+  }
+});
 $('operator-unlock').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -228,7 +251,7 @@ $('operator-unlock').addEventListener('submit', async event => {
     $('unlock-error').textContent = error.status ? error.message : '운영 비밀번호를 확인할 수 없어요.';
   } finally {
     button.disabled = false;
-    form.reset();
+    form.querySelector('input').value = '';
   }
 });
 
