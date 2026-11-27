@@ -24,7 +24,7 @@ function changeQuizPassword_(book, request) {
   const current = cell.getDisplayValue().trim();
   if (!operatorPasswordAllowed_(current, request.password, true)) return { ok: false, error: 'unauthorized' };
   const next = request.newPassword;
-  if (typeof next !== 'string' || (!/^\d{4}$/.test(next) && next.length < 12) || next.length > 128 ||
+  if (typeof next !== 'string' || !next ||
       next !== next.trim() || /[\u0000-\u001f\u007f]/.test(next)) return { ok: false, error: 'invalid' };
   if (next === current) return { ok: false, error: 'unchanged' };
   cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(next).build());

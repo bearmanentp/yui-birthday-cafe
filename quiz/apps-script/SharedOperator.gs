@@ -4,7 +4,8 @@ function sharedOperatorMatches_(password) {
 }
 
 function operatorPasswordAllowed_(expected, password, alreadyLocked = false) {
-  if (!/^\d{4}$/.test(expected)) return expected.length >= 12 && operatorPasswordEquals_(expected, password);
+  if (!expected) return false;
+  if (expected.length >= 12 && !/^\d+$/.test(expected)) return operatorPasswordEquals_(expected, password);
   const check = () => {
     const properties = PropertiesService.getScriptProperties();
     const key = 'QUIZ_PIN_ATTEMPTS';

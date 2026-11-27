@@ -162,7 +162,7 @@ passwordForm.addEventListener('submit', async event => {
     }
     const messages = {
       unauthorized: '현재 비밀번호를 확인해 주세요.',
-      invalid: '숫자 4자리 PIN 또는 앞뒤 공백 없는 12~128자 비밀번호를 입력해 주세요.',
+      invalid: '앞뒤 공백 없이 새 비밀번호를 입력해 주세요.',
       unchanged: '현재와 다른 비밀번호를 입력해 주세요.'
     };
     setStatus('password-status', messages[result.error] || '잠시 뒤 다시 시도해 주세요.');
