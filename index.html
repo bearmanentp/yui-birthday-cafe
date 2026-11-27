@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="submission-backend" content="https://geunman.tail76e6fb.ts.net:8443"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fcf0e7">
+  <title>사진과 편지 남기기 · 유이 생일카페</title>
+  <link rel="icon" href="./assets/berry.png"><link rel="stylesheet" href="./style.css"><script type="module" src="./join.js"></script>
+</head>
+<body class="form-page">
+  <header class="site-top"><div class="wrap"><img src="./assets/logo.webp" alt="딸기가 좋은 유이의 우당탕탕 생일 파티"></div></header>
+  <main class="join-page">
+    <section class="join-hero">
+      <img src="./assets/yui-0.webp" alt="">
+      <div class="hero-copy"><p class="english">HAPPY BIRTHDAY, YUI!</p><h1>유이에게<br>마음을 남겨요</h1>
+        <p class="hero-detail">운영진 확인 후 현장 스크린에 올라가요.</p>
+      </div>
+    </section>
+    <section class="surface" aria-label="사진 또는 편지 보내기">
+      <form id="join-form">
+        <fieldset><legend>무엇을 보낼까요?</legend>
+          <div class="switches">
+            <label><input type="radio" name="kind" value="photo" checked><span>사진 올리기</span></label>
+            <label><input type="radio" name="kind" value="letter"><span>편지 쓰기</span></label>
+          </div>
+        </fieldset>
+        <label class="field">닉네임<input name="nickname" maxlength="24" placeholder="비워 두면 익명으로 표시돼요"></label>
+        <label class="field" id="message-field" hidden>유이에게 남길 편지
+          <textarea name="message" maxlength="400" rows="5" placeholder="유이야, 생일 축하해!"></textarea><small>최대 400자. 긴 편지는 스크린에 일부가 표시될 수 있어요.</small>
+        </label>
+        <label class="field"><span id="file-label">유이 또는 케이온 사진</span>
+          <input type="file" name="image" accept="image/*" required><small>이미지 1장 · 최대 12MB</small>
+        </label>
+        <img class="image-preview" id="preview" alt="첨부 이미지 미리보기" hidden>
+        <label class="consent"><input type="checkbox" name="consent" value="yes" required> 닉네임과 내가 보낸 내용이 승인 뒤 현장 스크린에 공개되는 데 동의해요.</label>
+        <button class="action primary wide" type="submit">보내기</button>
+        <p class="feedback" id="feedback" role="status" hidden></p>
+      </form>
+      <div class="success" id="success" hidden>
+        <img src="./assets/berry.png" alt="">
+        <h2 tabindex="-1">마음을 받았어요!</h2>
+        <p>운영진이 확인한 뒤 현장 스크린에 올라가요.</p>
+        <button class="action" id="send-again" type="button">하나 더 남기기</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+
