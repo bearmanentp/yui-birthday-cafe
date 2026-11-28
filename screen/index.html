@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8"><meta name="static-screen" content="true"><meta name="approved-feed" content="https://script.google.com/macros/s/AKfycbzdUbVc1dH8t4zydhe6vA5BCYnT4mWoXl1EuiyfJKHZEUCzbT-iFWdKWnYErOf3LA63/exec">
+  <meta charset="utf-8"><meta name="broadcast-backend" content="https://script.google.com/macros/s/AKfycby9DfDFJN-3ya0uEMImadKSEqAFv5Jhad9CyeO_BL8sqJKa2gKDo34WjAQqulzrJj8y/exec"><meta name="static-screen" content="true"><meta name="approved-feed" content="https://script.google.com/macros/s/AKfycbzdUbVc1dH8t4zydhe6vA5BCYnT4mWoXl1EuiyfJKHZEUCzbT-iFWdKWnYErOf3LA63/exec">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4d5ce">
   <title>유이 포토존 · 2026 부산 유이 생일카페</title>
@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="../screen.css">
   <script type="module" src="../screen.js?v=approved-letters"></script>
+<script type="module" src="../screen-broadcast.js?v=1"></script>
 </head>
 <body class="screen-body">
   <main class="stage" aria-label="유이 생일카페 포토존">
@@ -60,6 +61,8 @@
   </main>
   <footer class="operator" aria-label="현장 화면 조작">
     <span id="sound-status" role="status"></span>
+    <button id="enable-broadcast" type="button">방송 소리 켜기</button>
+    <span id="broadcast-status" role="status"></span>
     <button id="full" type="button">전체 화면</button>
     <a href="../admin/" target="_blank" rel="noopener">관리자</a>
   </footer>

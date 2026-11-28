@@ -6,7 +6,7 @@
   <title>유이 생일카페 운영자</title>
   <link rel="icon" href="../assets/berry.png">
   <link rel="stylesheet" href="../style.css">
-<script type="module" src="../broadcast.js?v=1"></script>
+<script type="module" src="../broadcast.js?v=screen"></script>
 </head>
 <body class="form-page">
   <header class="site-top"><div class="wrap"><img src="../assets/logo.webp" alt="유이 생일카페"></div></header>
@@ -50,10 +50,9 @@
       </div>
       <hr class="separator">
       <h3>방송</h3>
-      <p class="help">이 기기에 연결된 스피커로 재생합니다.</p>
+      <p class="help">방송은 스크린 페이지가 열린 기기의 스피커로 재생합니다.</p>
       <form id="broadcast-form">
         <label class="field">읽을 문구<textarea name="message" rows="3" maxlength="500" placeholder="잠시 후 응원 상영회를 시작합니다." required></textarea></label>
-        <label class="field">한국어 음성<select name="voice"><option value="">기본 한국어 음성</option></select></label>
         <div class="actions">
           <button class="action primary" type="submit">지금 읽기</button>
           <button class="action" type="button" data-stop>멈추기</button>

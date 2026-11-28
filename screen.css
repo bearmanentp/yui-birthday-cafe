@@ -138,4 +138,4 @@ html:has(.screen-body),.screen-body { width:100%;height:100%;margin:0;background
   .picture,.note { animation:none; }
   .note-slot { transition:none; }
 }
-
+.operator:has(#enable-broadcast:not([hidden])) { opacity:1; }
