@@ -86,7 +86,10 @@ function showSchedule() {
   if (!event) return;
   select('#announcement-tag').textContent = soon || demoEvent ? '곧 시작' : '지금 진행';
   select('#announcement-title').textContent = event.title;
-  select('#announcement-time').textContent = seoulTime.format(event.starts);
+  const startTime = seoulTime.format(event.starts);
+  select('#announcement-time').textContent = event.ends
+    ? startTime + '–' + seoulTime.format(event.ends)
+    : startTime;
 
   const spoken = soon || (active && now - active.starts < 30_000 ? active : null);
   if (!spoken || !audio.enabled) return;
