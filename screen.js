@@ -1,6 +1,6 @@
 import { select, request, seoulTime } from './common.js';
 import { ScreenAudio } from './screen-audio.js';
-import { renderLetters } from './screen-wall.js?v=15659ed4eb60';
+import { renderLetters } from './screen-wall.js?v=approved-letters';
 
 const approvedFeed = select('meta[name=approved-feed]')?.content;
 const staticScreen = Boolean(select('meta[name=static-screen]'));
@@ -8,7 +8,6 @@ const audio = new ScreenAudio(message => { select('#sound-status').textContent =
 const mutedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const frame = select('#announcement');
 const sample = '잠시 후, 유이의 생일 파티를 시작합니다. 모두 함께 즐겨 주세요!';
-let wall = [];
 let schedule = [];
 let offset = 0;
 let refreshTime = 0;
@@ -18,13 +17,6 @@ let announcing;
 const announced = new Set(JSON.parse(sessionStorage.getItem('yui-announced') || '[]'));
 const demo = new URLSearchParams(location.search).get('demo') === '1';
 
-function updateWall(items, now) {
-  wall = items.filter(item => item.kind === 'letter');
-  renderLetters(wall, now);
-}
-
-let initialLetterIds;
-const initialWallTime = Date.now();
 let approvedRefreshTimer;
 let refreshingApproved = false;
 let recheckApproved = false;
@@ -40,12 +32,7 @@ async function refreshApproved() {
   try {
     const result = await request(approvedFeed + '?action=approved', { signal: AbortSignal.timeout(10000) });
     if (!result.ok || !Array.isArray(result.approved)) throw new Error('Invalid approved feed');
-    initialLetterIds ??= new Set(result.approved.filter(item => item.kind === 'letter').slice(0, 6).map(item => item.id));
-    const items = result.approved.map(item => ({
-      ...item,
-      published: initialLetterIds.has(item.id) ? Math.max(item.published, initialWallTime) : item.published,
-    }));
-    updateWall(items, Date.now());
+    renderLetters(result.approved);
     select('#sound-status').textContent = '';
   } catch {
     delay = 5000;
@@ -63,7 +50,7 @@ async function refresh() {
     offset = state.now - Date.now();
     if (!refreshTime) refreshTime = state.now;
     schedule = state.schedule;
-    updateWall(state.approved, state.now);
+    renderLetters(state.approved);
     audio.update(state);
     if (state.joinUrl !== joinUrl) {
       joinUrl = state.joinUrl;
@@ -149,7 +136,7 @@ document.addEventListener('fullscreenchange', () => {
   select('#full').textContent = document.fullscreenElement ? '전체 화면 종료' : '전체 화면';
   if (document.fullscreenElement) document.activeElement?.blur();
 });
-setInterval(() => { showSchedule(); renderLetters(wall, Date.now() + offset); }, 1000);
+setInterval(showSchedule, 1000);
 if (staticScreen) {
   if (approvedFeed) {
     if (typeof BroadcastChannel !== 'undefined') {

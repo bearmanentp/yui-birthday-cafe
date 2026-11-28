@@ -2,7 +2,6 @@ import { select, element } from './common.js';
 
 const letterWalls = ['#letters', '#letters-left'].map(selector => select(selector));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const letterLifetime = 12 * 60_000;
 const visibleLetters = new Map();
 
 function letterCard(item) {
@@ -15,9 +14,9 @@ function letterCard(item) {
   return card;
 }
 
-export function renderLetters(wall, now) {
+export function renderLetters(wall) {
   const approved = new Set(wall.map(item => item.id));
-  const active = wall.filter(item => item.kind === 'letter' && now - item.published < letterLifetime).slice(0, 6);
+  const active = wall.filter(item => item.kind === 'letter').slice(0, 6);
   const activeIds = new Set(active.map(item => item.id));
   for (const [index, letters] of letterWalls.entries()) {
     const count = active.filter((_, position) => position % 2 === index).length;
