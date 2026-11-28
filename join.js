@@ -16,11 +16,15 @@ form.addEventListener('submit', async event => {
   try {
     const data = new FormData(form);
     if (appsScript) {
-      const values = Object.fromEntries(data);
+      const message = String(data.get('message') || '').trim();
+      if (!message) throw new Error('편지 내용을 입력해 주세요.');
       const response = await fetch(backend, {
-        method: 'POST', body: JSON.stringify({ ...values, action: 'submit' }), signal: AbortSignal.timeout(50_000)
+        method: 'POST', body: JSON.stringify({
+          action: 'submit', kind: 'letter', message,
+          nickname: String(data.get('nickname') || ''), consent: data.get('consent')
+        }), signal: AbortSignal.timeout(50_000)
       });
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || '접수를 완료하지 못했어요.');
     } else {
       await request(backend + '/api/submissions', { method: 'POST', data, signal: AbortSignal.timeout(50_000) });
@@ -32,7 +36,7 @@ form.addEventListener('submit', async event => {
     select('h2', success).focus();
   } catch (error) {
     if (backend && !appsScript && error instanceof TypeError) directJoin.hidden = false;
-    setFeedback(feedback, error.name === 'TimeoutError' ? '응답 시간이 길어졌어요. 연결을 확인해 주세요.' : error.message, true);
+    setFeedback(feedback, error.name === 'TimeoutError' ? '응답 시간이 길어졌어요. 연결을 확인해 주세요.' : error instanceof TypeError ? '서버에 연결하지 못했어요. 작성한 편지를 그대로 두고 다시 보내 주세요.' : error.message, true);
   } finally { button.disabled = false; }
 });
 select('#send-again').addEventListener('click', () => {
