@@ -37,6 +37,7 @@
     let present = false;
     let standby = false;
     let sightings = 0;
+    let frameUnavailableSince;
     let timer;
     let wakeLock;
 
@@ -48,7 +49,11 @@
         else wakeLock = lock;
       } catch { /* The camera can still operate while the screen stays active. */ }
     };
-    document.addEventListener('visibilitychange', keepScreenOn, { signal });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      void keepScreenOn();
+      if (video.paused && video.srcObject?.active) void video.play().catch(onError);
+    }, { signal });
     void keepScreenOn();
 
     signal.addEventListener('abort', () => {
@@ -58,7 +63,14 @@
 
     async function check() {
       try {
-        if (video.readyState >= 2 && !document.hidden) {
+        if (!document.hidden && (video.paused || video.readyState < 2)) {
+          frameUnavailableSince ??= performance.now();
+          if (performance.now() - frameUnavailableSince >= 5000) {
+            onError();
+            return;
+          }
+        } else if (!document.hidden) {
+          frameUnavailableSince = undefined;
           const scale = Math.min(1, 360 / Math.max(video.videoWidth, video.videoHeight));
           frame.width = Math.round(video.videoWidth * scale);
           frame.height = Math.round(video.videoHeight * scale);

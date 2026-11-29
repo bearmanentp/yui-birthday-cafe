@@ -147,7 +147,16 @@ function showStation() {
   $('station').hidden = false;
   view('home');
   updateFullscreen();
-  if (sessionStorage.getItem(cameraKey) === '1') void startCamera();
+  $('home-status').textContent = '사람 감지를 켜려면 카메라를 허용해 주세요.';
+  void restoreCamera(cameraVersion);
+}
+
+async function restoreCamera(version) {
+  const permission = await navigator.permissions?.query({ name: 'camera' }).catch(() => null);
+  if (!stationReady || version !== cameraVersion) return;
+  if (permission?.state === 'granted' || (!permission && sessionStorage.getItem(cameraKey) === '1')) {
+    void startCamera();
+  }
 }
 
 function saveToken(result) {
@@ -321,6 +330,8 @@ async function startCamera() {
       }, { once: true });
       requestAnimationFrame(readFrame);
     }
+    await video.play();
+    if (version !== cameraVersion) return;
     $('start-camera').hidden = audioReady();
     $('scan-camera').hidden = true;
     $('reticle').hidden = false;
@@ -345,7 +356,8 @@ async function startCamera() {
       if (!signal.aborted) status.textContent = '';
     }
   } catch (error) {
-    const message = error.name === 'Error' ? error.message : '카메라 권한을 확인해 주세요';
+    if (version !== cameraVersion) return;
+    const message = error.name === 'Error' ? error.message : '카메라 권한과 연결을 확인해 주세요.';
     status.textContent = message;
     if (activeView === 'camera-view') notice(message, '', 'error');
   } finally {
