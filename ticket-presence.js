@@ -3,9 +3,11 @@
   const libraries = name => new URL(name, libraryBase).href;
   const idleMs = 60_000;
   const absenceMs = 4_000;
-  const dwellMs = 1_500;
+  const dwellMs = 650;
+  const sampleIntervalMs = 240;
   const maxDetectionGapMs = 2_000;
-  const maxMovement = 0.10;
+  const maxSidewaysMovement = 0.045;
+  const maxVerticalMovement = 0.10;
   let model;
 
   function loadScript(name) {
@@ -52,6 +54,7 @@
     }, { once: true });
 
     async function check() {
+      const sampledAt = performance.now();
       try {
         if (!document.hidden && (video.paused || video.readyState < 2)) {
           frameUnavailableSince ??= performance.now();
@@ -61,11 +64,10 @@
           }
         } else if (!document.hidden) {
           frameUnavailableSince = undefined;
-          const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
+          const scale = Math.min(1, 360 / Math.max(video.videoWidth, video.videoHeight));
           frame.width = Math.round(video.videoWidth * scale);
           frame.height = Math.round(video.videoHeight * scale);
           context.drawImage(video, 0, 0, frame.width, frame.height);
-          const sampledAt = performance.now();
           const predictions = await detector.detect(frame, 10, 0.36);
           if (signal.aborted) return;
           const now = performance.now();
@@ -86,7 +88,7 @@
 
           if (visitor && sampledAt - visitor.last > maxDetectionGapMs) visitor = undefined;
           const match = visitor && nearby.find(({ x, y }) =>
-            Math.abs(x - visitor.x) <= maxMovement && Math.abs(y - visitor.y) <= maxMovement
+            Math.abs(x - visitor.x) <= maxSidewaysMovement && Math.abs(y - visitor.y) <= maxVerticalMovement
           );
           if (match) {
             visitor.last = sampledAt;
@@ -113,7 +115,10 @@
         if (!signal.aborted) onError();
         return;
       }
-      if (!signal.aborted) timer = setTimeout(check, 450);
+      if (!signal.aborted) {
+        const delay = Math.max(40, sampleIntervalMs - (performance.now() - sampledAt));
+        timer = setTimeout(check, delay);
+      }
     }
     void check();
   }
