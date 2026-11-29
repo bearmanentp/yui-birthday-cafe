@@ -5,6 +5,8 @@ const context = canvas.getContext('2d', { willReadFrequently: true });
 const number = $('number');
 const login = $('login');
 const backend = document.querySelector('meta[name="ticket-backend"]')?.content || '';
+const sheets = backend.startsWith('https://script.google.com/');
+const deskApi = backend === '/' ? '/api/ticket-desk/' : backend + '/api/ticket-desk/';
 const authKey = 'yui-ticket-desk';
 const fullscreenKey = 'yui-ticket-desk-fullscreen';
 const cameraKey = 'yui-ticket-desk-camera';
@@ -43,19 +45,26 @@ function notice(title, detail = '', kind = '') {
 }
 
 function request(path, body) {
+  if (sheets) {
+    const action = path === 'tickets/issue' ? 'claim' : path.replace(/^tickets\//, '');
+    return fetch(backend, {
+      method: 'POST', body: JSON.stringify({ ...body, action: 'portal-ticket-' + action, session: token }),
+      signal: AbortSignal.timeout(35_000)
+    });
+  }
   const headers = new Headers();
   if (token && path !== 'login') headers.set('Authorization', 'Bearer ' + token);
   if (body) headers.set('Content-Type', 'application/json');
-  const url = backend ? backend + '/api/ticket-desk/' + path.replace(/^tickets\//, '') : '/api/admin/' + path;
+  const url = backend ? deskApi + path.replace(/^tickets\//, '') : '/api/admin/' + path;
   return fetch(url, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers });
 }
 
 async function api(path, body) {
   const response = await request(path, body);
   const data = await response.json();
-  if (!response.ok) {
+  if (!response.ok || data.ok === false) {
     const error = new Error(data.error);
-    error.status = response.status;
+    error.status = data.status || response.status;
     throw error;
   }
   return data;
@@ -368,7 +377,7 @@ $('issue-onsite').addEventListener('click', async () => {
     const { image, url } = await api('tickets/issue', {});
     if (version !== viewVersion) return;
     const qr = $('claim-qr');
-    qr.src = image;
+    qr.src = sheets ? await window.ticketQr.toDataURL(url, { width: 480, margin: 4 }) : image;
     await qr.decode();
     if (version !== viewVersion) return;
     const address = $('claim-link');
