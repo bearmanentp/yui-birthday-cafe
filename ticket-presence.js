@@ -3,6 +3,9 @@
   const libraries = name => new URL(name, libraryBase).href;
   const idleMs = 60_000;
   const absenceMs = 4_000;
+  const dwellMs = 1_500;
+  const maxDetectionGapMs = 2_000;
+  const maxMovement = 0.10;
   let model;
 
   function loadScript(name) {
@@ -36,7 +39,7 @@
     let lastInteraction = getLastInteraction();
     let present = false;
     let standby = false;
-    let sightings = 0;
+    let visitor;
     let frameUnavailableSince;
     let timer;
     document.addEventListener('visibilitychange', () => {
@@ -58,11 +61,12 @@
           }
         } else if (!document.hidden) {
           frameUnavailableSince = undefined;
-          const scale = Math.min(1, 360 / Math.max(video.videoWidth, video.videoHeight));
+          const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
           frame.width = Math.round(video.videoWidth * scale);
           frame.height = Math.round(video.videoHeight * scale);
           context.drawImage(video, 0, 0, frame.width, frame.height);
-          const predictions = await detector.detect(frame, 10, 0.55);
+          const sampledAt = performance.now();
+          const predictions = await detector.detect(frame, 10, 0.36);
           if (signal.aborted) return;
           const now = performance.now();
           const interaction = getLastInteraction();
@@ -70,26 +74,46 @@
             lastInteraction = interaction;
             standby = false;
           }
-          if (predictions.some(item => item.class === 'person')) {
-            lastSeen = now;
-            if (++sightings >= 2 && !present) {
-              present = true;
-              standby = false;
-              onArrival();
+          const nearby = predictions.filter(({ class: label, bbox: [x, , width, height] }) => {
+            if (label !== 'person') return false;
+            const center = (x + width / 2) / frame.width;
+            return center >= 0.30 && center <= 0.70 &&
+              (height / frame.height >= 0.36 || width / frame.width >= 0.30);
+          }).map(({ bbox: [x, y, width, height] }) => ({
+            x: (x + width / 2) / frame.width,
+            y: (y + height / 2) / frame.height
+          }));
+
+          if (visitor && sampledAt - visitor.last > maxDetectionGapMs) visitor = undefined;
+          const match = visitor && nearby.find(({ x, y }) =>
+            Math.abs(x - visitor.x) <= maxMovement && Math.abs(y - visitor.y) <= maxMovement
+          );
+          if (match) {
+            visitor.last = sampledAt;
+            if (sampledAt - visitor.since >= dwellMs) {
+              lastSeen = now;
+              if (!present) {
+                present = true;
+                standby = false;
+                onArrival();
+              }
             }
-          } else {
-            sightings = 0;
-            if (now - lastSeen >= absenceMs) present = false;
-            if (now - Math.max(lastSeen, lastInteraction) >= idleMs && !standby) {
-              standby = onIdle() !== false;
-            }
+          } else if (nearby.length) {
+            visitor = { ...nearby[0], since: sampledAt, last: sampledAt };
+          } else if (visitor && sampledAt - visitor.last >= 750) {
+            visitor = undefined;
+          }
+
+          if (now - lastSeen >= absenceMs) present = false;
+          if (now - Math.max(lastSeen, lastInteraction) >= idleMs && !standby) {
+            standby = onIdle() !== false;
           }
         }
       } catch {
         if (!signal.aborted) onError();
         return;
       }
-      if (!signal.aborted) timer = setTimeout(check, 900);
+      if (!signal.aborted) timer = setTimeout(check, 450);
     }
     void check();
   }
