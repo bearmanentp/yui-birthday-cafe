@@ -39,26 +39,13 @@
     let sightings = 0;
     let frameUnavailableSince;
     let timer;
-    let wakeLock;
-
-    const keepScreenOn = async () => {
-      if (signal.aborted || document.hidden || (wakeLock && !wakeLock.released)) return;
-      try {
-        const lock = await navigator.wakeLock?.request('screen');
-        if (signal.aborted) await lock?.release();
-        else wakeLock = lock;
-      } catch { /* The camera can still operate while the screen stays active. */ }
-    };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
-      void keepScreenOn();
       if (video.paused && video.srcObject?.active) void video.play().catch(onError);
     }, { signal });
-    void keepScreenOn();
 
     signal.addEventListener('abort', () => {
       clearTimeout(timer);
-      void wakeLock?.release().catch(() => {});
     }, { once: true });
 
     async function check() {

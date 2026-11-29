@@ -13,6 +13,8 @@ const cameraKey = 'yui-ticket-desk-camera';
 let token = backend ? sessionStorage.getItem(authKey) : null;
 let wantsFullscreen = sessionStorage.getItem(fullscreenKey) === '1';
 let stationReady = false;
+let screenWakeLock;
+let requestingWakeLock = false;
 let restoringSession = false;
 let holdTimer;
 const messages = {
@@ -87,7 +89,26 @@ function home() {
   view('home');
 }
 
+async function keepScreenOn() {
+  if (!stationReady || document.hidden || requestingWakeLock ||
+      (screenWakeLock && !screenWakeLock.released) || !navigator.wakeLock) return;
+  requestingWakeLock = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (stationReady && !document.hidden) screenWakeLock = lock;
+    else await lock.release();
+  } catch {
+    // The browser can deny the lock in power-saving mode. Try again on interaction.
+  } finally {
+    requestingWakeLock = false;
+  }
+}
+
+document.addEventListener('visibilitychange', keepScreenOn);
+$('station').addEventListener('pointerdown', keepScreenOn);
+
 function wake() {
+  void keepScreenOn();
   $('standby').hidden = true;
   updateFullscreen();
   if ($('resume').hidden && !$('operator-dialog').open && performance.now() - lastGreeting > 4000) {
@@ -120,6 +141,8 @@ for (const id of ['enter', 'exit']) $(id).addEventListener('click', () => setMod
 
 function showLogin() {
   stationReady = false;
+  void screenWakeLock?.release().catch(() => {});
+  screenWakeLock = undefined;
   restoringSession = false;
   if (backend) sessionStorage.removeItem(authKey);
   token = null;
@@ -142,6 +165,7 @@ function showLogin() {
 
 function showStation() {
   stationReady = true;
+  void keepScreenOn();
   restoringSession = false;
   login.hidden = true;
   $('station').hidden = false;
